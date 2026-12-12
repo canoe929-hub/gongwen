@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="v1.8">
+<meta name="version" content="v1.9">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -194,6 +194,17 @@ textarea{min-height:120px;resize:vertical;line-height:1.6}
 .auto{background:var(--clbg);color:var(--claret);border-radius:10px;padding:8px 12px;font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .modal{position:fixed;inset:0;z-index:50;background:#0007;display:flex;align-items:center;justify-content:center;padding:12px}
 .modal>div{background:var(--bg);border-radius:16px;width:min(720px,100%);max-height:92vh;overflow:auto;padding:18px}
+.pvm>div{padding:0;width:min(900px,100%)}
+.pvh{position:sticky;top:0;z-index:3;background:var(--bg);padding:12px 16px 0;border-bottom:1px solid var(--line)}
+.pvt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.pvtabs{display:flex;gap:6px;padding-bottom:10px}
+.pvtabs button{flex:none;min-height:38px;border-radius:999px;font-size:14px}
+.pvtabs button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:transparent}
+.pvtabs small{font-weight:400;opacity:.8}.hitdot{color:var(--claret)}
+.pv{padding:12px 16px}.pv section{scroll-margin-top:110px;margin-bottom:18px}
+.pv h4{margin:8px 0;font-size:16px;color:var(--teal)}
+.pg{background:#fff;margin:0 auto 10px;box-shadow:0 2px 10px #0003;width:100%}
+.pg canvas{margin:0!important;box-shadow:none!important}
 .pv canvas{width:100%;height:auto;display:block;margin:0 auto 10px;background:#fff;box-shadow:0 2px 10px #0003}
 .pick{display:grid;gap:6px;margin-top:10px}
 .pick button{text-align:left;font-weight:500;min-height:44px}
@@ -237,6 +248,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v1.9','2026-12-12','檢視時主文與附件連續閱讀，上方分頁跳轉；搜尋命中附件會直接跳到該附件'],
  ['v1.8','2026-12-12','新分類助手：找不到分類的公文自動分群、一鍵建分類歸入；分類就地新增；手動分類會學關鍵字'],
  ['v1.7','2026-12-12','附件處理：匯入時自動辨識附件並掛到主公文，可加附件、拆出、改掛；搜尋與匯出含附件'],
  ['v1.6','2026-12-12','加入桌面 icon（iPhone 加入主畫面）、版本辨識'],
@@ -404,7 +416,7 @@ function openItem(id){
  <textarea id="eT" class="ttl" rows="1" aria-label="${it.kind==='card'?'規定名稱':'主旨'}" ${ro?'disabled':''}>${esc(it.title)}</textarea>
  <div class="meta">${it.file?.replaced?'<span class="pill">已更新檔案</span>':''}${it.date?`<span>${roc(it.date)}</span>`:'<span>日期未填</span>'}${it.no?`<span>${esc(it.no)}</span>`:''}<span class="pill s-${STATUS.indexOf(it.status)}">${esc(it.status)}</span></div>
  <div class="chips" style="margin:8px 0 12px">${cs.length?cs.map(c=>`<span class="chip">${esc(c)}</span>`).join(''):'<span class="chip" style="color:var(--claret)">未分類</span>'}${(it.tags||[]).map(t=>`<span class="chip">#${esc(t)}</span>`).join('')}</div>
- <div class="qa">${hp?'<button type="button" id="bView" class="pri">檢視 PDF</button><button type="button" id="bDl">下載 PDF</button>':''}${ro?'':`<button type="button" id="bStar">${it.star?'★ 與我有關':'☆ 與我有關'}</button><button type="button" id="bLink">＋ 連結</button><button type="button" id="bEdit">編輯資料與分類</button>${it.kind==='doc'?'<button type="button" id="bMk">＋ 由此建立規定卡</button>':''}`}</div>
+ <div class="qa">${hp?`<button type="button" id="bView" class="pri">${(it.atts||[]).length?`檢視全文（含附件 ${it.atts.length}）`:'檢視 PDF'}</button>`+'<button type="button" id="bDl">下載 PDF</button>':''}${ro?'':`<button type="button" id="bStar">${it.star?'★ 與我有關':'☆ 與我有關'}</button><button type="button" id="bLink">＋ 連結</button><button type="button" id="bEdit">編輯資料與分類</button>${it.kind==='doc'?'<button type="button" id="bMk">＋ 由此建立規定卡</button>':''}`}</div>
  ${it.kind==='doc'&&!ro?`<div class="fld"><span class="lb">附件（${(it.atts||[]).length}）</span>${(it.atts||[]).map((a,i)=>`<div class="lk"><span><a data-va="${i}">📎 ${esc(a.name)}</a>${a.pages?`<span class="note"> · ${a.pages} 頁</span>`:''}</span><span style="display:flex"><button type="button" class="ghost" data-da="${i}">下載</button><button type="button" class="ghost" data-sa="${i}" title="拆成獨立公文">拆出</button></span></div>`).join('')}<span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="bAddAtt">＋ 加附件</button><button type="button" id="bMoveAtt">把這份設為別份公文的附件</button></span><input type="file" id="fAtt" accept="application/pdf,.pdf" multiple class="hide"></div>`:''}
  ${it.kind==='doc'&&!it.cats.length&&!ro?(()=>{const tp=topicsOf(it,3);const g=guessGroup(norm(it.title+' '+(TXT.get(id)||'').slice(0,800)));return `<div class="nocat"><b>找不到合適的分類</b><span class="note">建議新增小類（會放在「${esc(g.d.name)} › ${esc(g.g?.name||'')}」，可改）：</span><div class="chips" style="margin-top:6px">${tp.map(t=>`<button type="button" class="chip" data-topic="${esc(t)}">＋ ${esc(t)}</button>`).join('')}<button type="button" class="chip" data-newleaf="" data-d="${esc(g.d.id)}">自訂名稱…</button></div><span class="note" style="display:block;margin-top:6px">或按「編輯資料與分類」放進既有分類，系統會學起來。</span></div>`})():''}
  ${it.auto?`<div class="auto"><span>已自動分類為「${esc(cs.join('、'))}」，對嗎？</span><span style="display:flex;gap:6px"><button type="button" id="bFix">修改</button><button type="button" class="pri" id="bOk">對，確認</button></span></div>`:''}
@@ -443,7 +455,7 @@ function openItem(id){
  $('#bEdit').onclick=edit;$('#bFix')&&($('#bFix').onclick=edit);
  $('#bDel').onclick=()=>confirmBox('確定刪除「'+(it.title||'')+'」？本機 PDF 也會一併刪除。',()=>{remove(id);closeOv()});
  $('#bLink').onclick=()=>linkPicker(id);
- $('#dr').querySelectorAll('[data-va]').forEach(a=>a.onclick=()=>{const t=it.atts[+a.dataset.va];viewPdf(t.key,t.name)});
+ $('#dr').querySelectorAll('[data-va]').forEach(a=>a.onclick=()=>{const t=it.atts[+a.dataset.va];viewDoc(id,t.key)});
  $('#dr').querySelectorAll('[data-da]').forEach(b=>b.onclick=async()=>{const t=it.atts[+b.dataset.da];const bl=await idb.get('pdf',t.key);toast(await download(t.name,bl,'application/pdf').catch(()=>false)?'已下載':'無法下載')});
  $('#dr').querySelectorAll('[data-sa]').forEach(b=>b.onclick=async()=>{const t=it.atts[+b.dataset.sa];const nid2=nid('d');const bl=await idb.get('pdf',t.key);const tx=TXT.get(t.key)||'';
   await idb.put('pdf',nid2,bl);await idb.put('txt',nid2,tx);HASPDF.add(nid2);TXT.set(nid2,tx);await idb.del('pdf',t.key);await idb.del('txt',t.key);TXT.delete(t.key);
@@ -638,14 +650,33 @@ async function ingest(files){
 }
 function reclassify(){let n=0;docs().filter(x=>x.kind==='doc'&&(!x.cats.length||x.auto)).forEach(x=>{const s=suggest(x.title,TXT.get(x.id)||'',x.file?.name||'');if(s.length){const o=clean(x);o.cats=s;o.auto=1;save(o,1);n++}});render();toast(`重新自動分類 ${n} 份`)}
 function confirmAll(){let n=0;docs().filter(x=>x.auto&&x.cats.length).forEach(x=>{const o=clean(x);delete o.auto;save(o,1);n++});render();toast(`已確認 ${n} 份`)}
-async function viewPdf(id,title){
- const box=document.createElement('div');box.className='modal';box.innerHTML=`<div><div class="dh" style="top:-18px"><strong>${esc(title||'PDF')}</strong><button type="button" class="pri" data-x>關閉</button></div><div class="pv" id="pv"><div class="note">載入中…</div></div></div>`;
- document.body.append(box);box.onclick=e=>{if(e.target===box||e.target.closest('[data-x]'))box.remove()};
- try{const b=await idb.get('pdf',id);const doc=await openPdf(new Uint8Array(await b.arrayBuffer()));const pv=$('#pv');pv.innerHTML='';
-  const w=Math.min(pv.clientWidth||680,900)*(window.devicePixelRatio>1?2:1);
-  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:w/vp0.width});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;pv.append(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(!box.isConnected)break}
- }catch(e){$('#pv').innerHTML='<div class="note">無法顯示此 PDF</div>'}
+/* ---------- 檢視：主文＋所有附件連續閱讀，上方分頁快速跳轉，頁面捲到才繪製 ---------- */
+async function viewDoc(id,startKey){
+ const it=byId(id);if(!it)return;const files=[{key:id,name:'主文',pages:it.file?.pages}].concat((it.atts||[]).map((a,i)=>({key:a.key,name:'附件'+(i+1),full:a.name,pages:a.pages}))).filter(f=>HASPDF.has(f.key));
+ if(!files.length){toast('這台裝置沒有這份 PDF');return}
+ const ts=terms();const hit=f=>ts.length&&ts.some(w=>(TXT.get(f.key)||'').replace(/\s+/g,'').toLowerCase().includes(w));
+ if(!startKey&&ts.length&&!hit(files[0])){const h=files.find(hit);if(h)startKey=h.key}
+ const box=document.createElement('div');box.className='modal pvm';
+ box.innerHTML=`<div><div class="pvh"><div class="pvt"><strong>${esc(it.title.slice(0,40))}</strong><button type="button" class="pri" data-x>關閉</button></div>
+  <div class="pvtabs scroll">${files.map((f,i)=>`<button type="button" data-jump="${i}">${esc(f.name)}${f.pages?` <small>${f.pages}頁</small>`:''}${hit(f)?' <span class="hitdot" title="搜尋命中">●</span>':''}</button>`).join('')}</div></div>
+  <div class="pv" id="pv">${files.map((f,i)=>`<section data-sec="${i}"><h4>${esc(f.name)}${f.full?` · <span class="note">${esc(f.full)}</span>`:''}</h4><div class="pgs"><div class="note">載入中…</div></div></section>`).join('')}</div></div>`;
+ document.body.append(box);const pv=box.querySelector('#pv');const scroller=box.firstElementChild;
+ const tabs=[...box.querySelectorAll('[data-jump]')];const secs=[...box.querySelectorAll('section')];
+ const close=()=>{io.disconnect();so.disconnect();box.remove()};
+ box.onclick=e=>{if(e.target===box||e.target.closest('[data-x]')){close();return}const j=e.target.closest('[data-jump]');if(j)secs[+j.dataset.jump].scrollIntoView({block:'start'})};
+ const W=()=>Math.min(pv.clientWidth||680,900)*(window.devicePixelRatio>1?2:1);
+ const io=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting||e.target.dataset.done)return;e.target.dataset.done=1;io.unobserve(e.target);
+  const{doc,n}=e.target._p;try{const pg=await doc.getPage(n);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:W()/vp0.width});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;e.target.replaceChildren(c);e.target.style.aspectRatio=''}catch(err){e.target.textContent='此頁無法顯示'}}),{root:scroller,rootMargin:'600px 0px'});
+ const so=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const i=+e.target.dataset.sec;tabs.forEach((t,k)=>t.setAttribute('aria-pressed',k===i))}})},{root:scroller,rootMargin:'-30% 0px -60% 0px'});
+ secs.forEach(x=>so.observe(x));
+ for(let i=0;i<files.length;i++){const holder=secs[i].querySelector('.pgs');
+  try{const bl=await idb.get('pdf',files[i].key);const doc=await openPdf(new Uint8Array(await bl.arrayBuffer()));const p1=await doc.getPage(1);const v=p1.getViewport({scale:1});holder.innerHTML='';
+   for(let n=1;n<=doc.numPages;n++){const ph=document.createElement('div');ph.className='pg';ph.style.aspectRatio=v.width+'/'+v.height;ph._p={doc,n};holder.append(ph);io.observe(ph)}}
+  catch(err){holder.innerHTML='<div class="note">無法顯示此檔案</div>'}
+  if(!box.isConnected)return;
+  if(startKey&&files[i].key===startKey)secs[i].scrollIntoView({block:'start'})}
 }
+const viewPdf=(id)=>viewDoc(id);
 
 /* ---------- 設定：分類擴充、備份 ---------- */
 function settings(){
@@ -747,7 +778,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-dept],[dat
  else if(t.dataset.mkcard!==undefined){const ts=terms();const top=view().filter(x=>x.it.kind==='doc'&&x.it.status==='有效').slice(0,3).map(x=>x.it);makeCard(F.q.trim()+' — 現行規定',top.flatMap(d=>d.cats),top.map(d=>d.id));return}
  else if(t.id==='goInbox'){e.preventDefault();F.st='inbox';F.grp=F.leaf=null}
  else if(t.id==='bAddDept'){settings();setTimeout(()=>$('#tAddD')?.click(),0);return}
- else if(t.id==='bView'){viewPdf(cur,'主文');return}
+ else if(t.id==='bView'){viewDoc(cur);return}
  else if(t.id==='bClose'){closeOv();return}
  else if(t.dataset.open){if(selMode&&t.closest('#list')){const id=t.dataset.open;if(byId(id)?.sample)return;SEL.has(id)?SEL.delete(id):SEL.add(id);render();return}openItem(t.dataset.open);return}
  else if(t.dataset.go){openItem(t.dataset.go);return}
