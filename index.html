@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="version" content="v1.6">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -35,13 +36,14 @@ header{padding:20px 16px 12px;max-width:1240px;margin:auto;display:flex;flex-wra
 header h1{font-size:clamp(32px,6vw,48px);font-weight:900;letter-spacing:-.02em}
 header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .dironly{}@media(hover:none){.dironly{display:none}}
+#ver{}.verchip{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute);cursor:pointer}
 #sync{display:inline-block;margin-left:8px;font-size:13px;color:var(--teal)}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 <header>
   <div>
     <h1>公文管理器</h1>
-    <p>收件 → 分類 → 連結 → 規定卡<span id="sync">資料只存在這台裝置</span></p>
+    <p>收件 → 分類 → 連結 → 規定卡<span id="sync">資料只存在這台裝置</span><span id="ver" class="verchip"></span></p>
   </div>
   <div class="acts">
     <button class="pri" id="bAdd" type="button">＋ 匯入 PDF（可多選）</button>
@@ -224,6 +226,16 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
  {id:'g_h3',code:'H3',name:'人事異動',q:'調動、差勤規定？',leaves:[L('調動派令','調動|派令|調任|輪調'),L('差勤請假','請假|差勤|休假|加班'),L('職務代理','職務代理|代理人')]},
  {id:'g_h4',code:'H4',name:'退休與撫卹',q:'',leaves:[L('退休','退休|退撫|撫卹')]}
 ]}]};
+/* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
+const CHANGELOG=[
+ ['v1.6','2026-12-12','加入桌面 icon（iPhone 加入主畫面）、版本辨識'],
+ ['v1.5','2026-12-12','同文號公文自動合併，畫重點版換新檔並保留上一版'],
+ ['v1.4','2026-12-12','改為莫蘭迪藍配色'],
+ ['v1.3','2026-12-12','改為單一 index.html，可離線處理 PDF'],
+ ['v1.2','2026-12-12','規定卡升級：固定欄位、依據改版提醒、一鍵建立'],
+ ['v1.1','2026-12-12','指定匯出 PDF（合併成一份或個別下載）'],
+ ['v1.0','2026-12-12','第一版：匯入、自動分類、速查、雙向連結、演進脈絡、備份']];
+const VER=CHANGELOG[0][0];
 const STATUS=['有效','已被取代','已廢止','參考'];
 const REL={'相關':'相關','取代':'被取代','延續':'被後續公文延續','依據':'被引用為依據'};
 const OUT={'相關':'相關','取代':'取代了','延續':'延續／補充','依據':'依據'};
@@ -529,6 +541,7 @@ async function viewPdf(id){
 function settings(){
  const T=clean(tax());const box=document.createElement('div');box.className='modal';document.body.append(box);
  const draw=()=>{box.innerHTML=`<div class="tx"><div class="dh" style="top:-18px"><strong>設定</strong><button type="button" class="pri" data-x>關閉</button></div>
+ <div class="note" style="margin-bottom:14px">目前版本 <b style="color:var(--ink)">${VER}</b>（${CHANGELOG[0][1]}）<details style="margin-top:6px"><summary style="cursor:pointer;min-height:36px;display:flex;align-items:center">版本紀錄</summary>${CHANGELOG.map(([v,d,t])=>`<div style="padding:4px 0;border-top:1px solid var(--line)"><b style="color:var(--ink)">${v}</b> · ${d}<br>${t}</div>`).join('')}</details></div>
  <h3 style="font-size:20px;margin:6px 0">分類架構</h3><p class="note">部門 → 大類 → 小類。關鍵字用「|」分隔，匯入 PDF 時命中就自動建議該小類。改名不影響已分類的公文。</p>
  ${T.depts.map((d,di)=>`<details ${di===0?'open':''}><summary>${esc(d.name)}（${d.groups.length} 大類）</summary>
   <div class="r"><input data-dn="${di}" value="${esc(d.name)}" aria-label="部門名稱"><span></span><button type="button" data-ddel="${di}">刪除部門</button></div>
@@ -559,7 +572,7 @@ function settings(){
   else if(b.id==='tAddD'){T.depts.push({id:nid('dp'),name:'新部門',groups:[{id:nid('g'),code:'',name:'新大類',q:'',leaves:[{id:nid('l'),name:'新小類',kw:''}]}]});draw();box.querySelectorAll('details').forEach((x,i,a)=>x.open=i===a.length-1)}
   else if(b.id==='tSave'){T.id='_tax';T.kind='tax';save(clean(T));toast('分類已儲存');box.remove()}
   else if(b.id==='bExp'||b.id==='bFull'){const full=b.id==='bFull';const m=$('#bkMsg');m.textContent='準備中…';
-   try{const out={app:'gwm',v:1,type:full?'full':'data',exported:new Date().toString(),items};
+   try{const out={app:'gwm',v:1,appVer:VER,type:full?'full':'data',exported:new Date().toString(),items};
     if(full){out.files={};const pdfs=await idb.all('pdf');let i=0;for(const[k,blob]of pdfs){m.textContent=`打包 PDF ${++i}/${pdfs.size}`;out.files[k]={pdf:await b64(blob),txt:TXT.get(k)||''}}}
     const ok=await download(`公文管理器_${full?'完整':'資料'}備份_${today()}.json`,JSON.stringify(out));
     if(ok){LS.set('gwm.lastBk',today()+(full?'（完整）':'（資料）'));LS.set('gwm.dirty',0);m.textContent='已下載備份檔';render()}else m.textContent='這個檢視無法下載檔案'}catch(err){m.textContent='備份失敗：'+(err?.message||'下載被取消')}}
@@ -635,6 +648,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=[...documen
 const dz=$('#drop');['dragenter','dragover'].forEach(v=>document.addEventListener(v,e=>{e.preventDefault();dz.classList.add('on')}));
 ['dragleave','drop'].forEach(v=>document.addEventListener(v,e=>{e.preventDefault();if(v==='drop'||e.target===dz)dz.classList.remove('on');if(v==='drop'&&e.dataTransfer?.files?.length)ingest(e.dataTransfer.files)}));
 dz.onclick=()=>$('#fIn').click();
+$('#ver').textContent=VER;$('#ver').title='版本紀錄';$('#ver').onclick=settings;
 render();
 }
 </script>
