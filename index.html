@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="v1.9">
+<meta name="version" content="v2.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -150,6 +150,9 @@ mark{background:light-dark(#e8d9a8,#6b5a2a);color:inherit;border-radius:3px;padd
 .clu button{display:grid;text-align:left;padding:10px 12px;min-height:60px;background:var(--tealbg);border-color:var(--teal)}
 .clu b{font-size:16px}.clu span{font-size:12px;color:var(--mute);font-weight:500}
 .addleaf{font-size:14px;color:var(--teal);min-height:36px;padding:0 12px;width:100%;text-align:left}
+.kp .kpr{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.kp .kpr button{min-height:36px;min-width:40px;padding:0;font-size:18px;color:var(--teal);flex:none}
+.kt{display:inline-block;font-size:12px;padding:0 7px;margin-right:6px;border-radius:6px;background:var(--tealbg);color:var(--teal);vertical-align:1px}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
 </style>
   <section>
@@ -248,6 +251,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v2.0','2026-12-12','重點提示：自動整理說明各點與關鍵句（含附件），一鍵加入筆記；建立規定卡時依筆記標記自動帶入各欄'],
  ['v1.9','2026-12-12','檢視時主文與附件連續閱讀，上方分頁跳轉；搜尋命中附件會直接跳到該附件'],
  ['v1.8','2026-12-12','新分類助手：找不到分類的公文自動分群、一鍵建分類歸入；分類就地新增；手動分類會學關鍵字'],
  ['v1.7','2026-12-12','附件處理：匯入時自動辨識附件並掛到主公文，可加附件、拆出、改掛；搜尋與匯出含附件'],
@@ -318,7 +322,21 @@ const SEC=[['c','一句話結論','例：一般購屋貸款寬限期最長 3 年
 const cardText=it=>[it.notes,...SEC.map(([k])=>it.sec?.[k]||'')].join(' ');
 const succ=id=>docs().find(o=>(o.links||[]).some(l=>l.id===id&&l.rel==='取代'));
 function stale(it){if(it.kind!=='card')return[];return(it.links||[]).filter(l=>l.rel==='依據').map(l=>({l,d:byId(l.id)})).filter(x=>x.d&&(x.d.status==='已被取代'||x.d.status==='已廢止')).map(x=>({old:x.d,nw:succ(x.d.id)}))}
-function makeCard(title,cats,basis){const it={id:nid('c'),kind:'card',title,no:'',date:today(),cats:[...new Set(cats)],tags:[],status:'有效',notes:'',sec:{},links:basis.map(id=>({id,rel:'依據'})),file:null,created:Date.now()};save(it);openItem(it.id);setTimeout(()=>$('#s_c')?.focus(),80)}
+/* ---------- 重點提示：從主文＋附件抽出結構與關鍵句（本機規則，不連網） ---------- */
+const KP_TAGS=[['變更',/停止適用|廢止|修正為|改為|調整為|取代|自即日起/],['例外',/但書|除外|例外|不在此限|另有規定|不適用/],['生效／適用',/生效|施行|起實施|起適用|適用對象|適用範圍|自\d+年\d+月\d+日起/],['數字與門檻',/\d+(\.\d+)?(成|%|％|年|個月|萬元|億元|元|歲|日|倍|戶|坪)|[一二三四五六七八九十]成/],['限制',/不得|應|須|必須|禁止|不予|限於|以上|以下|最高|最長|至少|上限/]];
+function keyPoints(it){
+ const main=(TXT.get(it.id)||'').replace(/\s+/g,'');const out={items:[],facts:[]};if(!main&&!(it.atts||[]).length)return out;
+ const sm=main.split(/說明[:：]/)[1]||'';const body=sm.split(/正本[:：]|副本[:：]|(?:董事長|總經理)[一-鿿]{0,6}$/)[0];
+ body.split(/(?=[一二三四五六七八九十]{1,3}、)/).map(x=>x.trim()).filter(x=>x.length>4).slice(0,10).forEach(x=>out.items.push(x.slice(0,160)));
+ const seen=new Set();const add=(txt,src)=>{for(const sen of txt.split(/[。；;]/)){const t=sen.replace(/^[一二三四五六七八九十]{1,3}、|^[(（][一二三四五六七八九十]+[)）]/,'').trim();if(t.length<8||t.length>140||seen.has(t))continue;
+  const tag=KP_TAGS.find(([,r])=>r.test(t));if(!tag)continue;seen.add(t);out.facts.push({tag:tag[0],t,src})}};
+ add(((main.match(/主旨[:：](.*?)(?:說明[:：]|$)/)||[])[1]||'').replace(/[，,]?請查照.*$/,''),'主旨');add(body||main,'主文');(it.atts||[]).forEach((a,i)=>add((TXT.get(a.key)||'').replace(/\s+/g,''),'附件'+(i+1)));
+ const ord=KP_TAGS.map(x=>x[0]);out.facts.sort((a,b)=>ord.indexOf(a.tag)-ord.indexOf(b.tag));out.facts=out.facts.slice(0,14);return out}
+/* 筆記 → 規定卡：依標記分到各欄 */
+const SEC_OF={'例外':'ex','數字與門檻':'cond','限制':'cond','生效／適用':'cond','變更':'tip'};
+function notesToSec(ids){const sec={cond:[],ex:[],tip:[],qa:[]};ids.map(byId).filter(Boolean).forEach(d=>(d.notes||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^[・\-•]?\s*【([^】]+)】\s*(.*)$/);const k=m?SEC_OF[m[1]]||'tip':(/^Q[:：]/.test(l)?'qa':'tip');const txt=(m?m[2]:l.replace(/^[・\-•]\s*/,''));sec[k].push('・'+txt+(ids.length>1?`（${roc(d.date)}）`:''))}));
+ const o={};for(const k in sec)if(sec[k].length)o[k]=sec[k].join('\n');return o}
+function makeCard(title,cats,basis){const it={id:nid('c'),kind:'card',title,no:'',date:today(),cats:[...new Set(cats)],tags:[],status:'有效',notes:'',sec:notesToSec(basis),links:basis.map(id=>({id,rel:'依據'})),file:null,created:Date.now()};save(it);if(Object.keys(it.sec).length)setTimeout(()=>toast('已從依據公文的重點筆記帶入各欄，請補上一句話結論',4000),300);openItem(it.id);setTimeout(()=>$('#s_c')?.focus(),80)}
 
 /* ---------- 速查：相關度評分、摘錄、相似度推薦 ---------- */
 const terms=()=>norm(F.q).toLowerCase().split(/\s+/).filter(Boolean);
@@ -420,8 +438,15 @@ function openItem(id){
  ${it.kind==='doc'&&!ro?`<div class="fld"><span class="lb">附件（${(it.atts||[]).length}）</span>${(it.atts||[]).map((a,i)=>`<div class="lk"><span><a data-va="${i}">📎 ${esc(a.name)}</a>${a.pages?`<span class="note"> · ${a.pages} 頁</span>`:''}</span><span style="display:flex"><button type="button" class="ghost" data-da="${i}">下載</button><button type="button" class="ghost" data-sa="${i}" title="拆成獨立公文">拆出</button></span></div>`).join('')}<span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="bAddAtt">＋ 加附件</button><button type="button" id="bMoveAtt">把這份設為別份公文的附件</button></span><input type="file" id="fAtt" accept="application/pdf,.pdf" multiple class="hide"></div>`:''}
  ${it.kind==='doc'&&!it.cats.length&&!ro?(()=>{const tp=topicsOf(it,3);const g=guessGroup(norm(it.title+' '+(TXT.get(id)||'').slice(0,800)));return `<div class="nocat"><b>找不到合適的分類</b><span class="note">建議新增小類（會放在「${esc(g.d.name)} › ${esc(g.g?.name||'')}」，可改）：</span><div class="chips" style="margin-top:6px">${tp.map(t=>`<button type="button" class="chip" data-topic="${esc(t)}">＋ ${esc(t)}</button>`).join('')}<button type="button" class="chip" data-newleaf="" data-d="${esc(g.d.id)}">自訂名稱…</button></div><span class="note" style="display:block;margin-top:6px">或按「編輯資料與分類」放進既有分類，系統會學起來。</span></div>`})():''}
  ${it.auto?`<div class="auto"><span>已自動分類為「${esc(cs.join('、'))}」，對嗎？</span><span style="display:flex;gap:6px"><button type="button" id="bFix">修改</button><button type="button" class="pri" id="bOk">對，確認</button></span></div>`:''}
+ ${it.kind==='card'&&!it.sample?(()=>{const b=(it.links||[]).filter(l=>l.rel==='依據').map(l=>byId(l.id)).filter(d=>d&&d.notes);return b.length?`<details class="edit"><summary>依據公文的重點筆記（${b.length} 份）</summary>${b.map(d=>`<div style="margin-bottom:8px"><a data-go="${esc(d.id)}" style="font-weight:700;cursor:pointer">${esc(d.title.slice(0,40))}</a><div class="note" style="white-space:pre-wrap">${esc(d.notes)}</div></div>`).join('')}<button type="button" id="bReNotes">把筆記重新帶入空白欄位</button></details>`:''})():''}
  ${it.kind==='card'?(()=>{const st=it.sample?[]:stale(it);return (st.length?`<div class="auto" style="flex-direction:column;align-items:stretch">${st.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span>依據「${esc(x.old.title.slice(0,30))}」已${esc(x.old.status)}${x.nw?`，新版是「${esc(x.nw.title.slice(0,30))}」`:''}</span>${x.nw?`<button type="button" data-swap="${esc(x.old.id)}" data-to="${esc(x.nw.id)}">改連到新版</button>`:''}</div>`).join('')}<span class="note">改連後，記得回頭修改下方內容與「最後更新依據日」</span></div>`:'')+SEC.map(([k,lab,ph,r])=>`<div class="fld"><label for="s_${k}">${lab}</label><textarea id="s_${k}" data-sec="${k}" rows="${r}" class="${k==='c'?'concl-in':''}" placeholder="${ph}" ${ro?'disabled':''}>${esc(it.sec?.[k]??(k==='c'?it.notes:''))}</textarea></div>`).join('')})():''}
- <div class="fld ${it.kind==='card'?'hide':''}"><label for="eM">${it.kind==='card'?'現行規定（結論先寫）':'我的重點筆記'}</label><textarea id="eM" style="min-height:${it.kind==='card'?220:120}px" placeholder="${it.kind==='card'?'結論／條件／例外／常見問題':'這份公文改了什麼？對我的案件有什麼影響？'}" ${ro?'disabled':''}>${esc(it.notes)}</textarea></div>
+ <div class="fld ${it.kind==='card'?'hide':''}"><label for="eM">${it.kind==='card'?'現行規定（結論先寫）':'我的重點筆記'}</label><textarea id="eM" style="min-height:${it.kind==='card'?220:120}px" placeholder="${it.kind==='card'?'結論／條件／例外／常見問題':'這份公文改了什麼？對我的案件有什麼影響？'}" ${ro?'disabled':''}>${esc(it.notes)}</textarea>${it.kind==='doc'&&!ro?'<div class="note" style="margin-top:4px">筆記可用【限制】【例外】【數字與門檻】等標記開頭，建立規定卡時會自動分到對應欄位。</div>':''}</div>
+ ${it.kind==='doc'&&!ro?(()=>{const k=keyPoints(it);if(!k.items.length&&!k.facts.length)return(HASPDF.has(id)&&!(TXT.get(id)||'').trim()?'<div class="note fld">這份是掃描檔，沒有文字可以整理重點。</div>':'');let n=0;const row=(txt,tag,src)=>`<div class="kpr"><span>${tag?`<b class="kt">${esc(tag)}</b>`:''}${esc(txt)}${src&&src!=='主文'&&src!=='主旨'?` <span class="note">（${esc(src)}）</span>`:''}</span><button type="button" class="ghost" data-kp="${esc((tag?'【'+tag+'】':'')+txt)}" aria-label="加入筆記">＋</button></div>`;
+  return `<details class="edit kp" open><summary>重點提示（自動整理，點＋加入筆記）</summary>
+  ${k.items.length?`<div class="lb" style="margin-top:4px">說明各點</div>${k.items.map(t=>row(t,'',null)).join('')}`:''}
+  ${k.facts.length?`<div class="lb" style="margin-top:10px">關鍵句</div>${k.facts.map(f=>row(f.t,f.tag,f.src)).join('')}`:''}
+  <button type="button" id="kpAll" style="width:100%;margin-top:8px">關鍵句全部加入筆記</button>
+  <div class="note" style="margin-top:6px">依公文格式與關鍵字規則整理，僅供參考，請以原文為準。</div></details>`})():''}
  ${lineageHTML(id,it.sample?SAMPLE:null)}
  <div class="fld"><span class="lb">雙向連結（${lnk.length}）</span>${lnk.length?'':'<div class="note">還沒有連結。下方推薦或「＋ 連結」可以加。</div>'}${lnk.map(l=>{const o=byId(l.id);if(!o)return'';return `<div class="lk"><span><em>${esc(l.out?OUT[l.rel]||l.rel:l.rel)}</em><a data-go="${esc(o.id)}">${esc(o.title)}</a>${l.why?`<span class="note" style="display:block">原因：${esc(l.why)}</span>`:''}</span>${l.out&&!ro?`<span style="display:flex"><button type="button" class="ghost" data-why="${esc(o.id)}" title="填寫原因">原因</button><button type="button" class="ghost" data-unlink="${esc(o.id)}" aria-label="移除連結">✕</button></span>`:''}</div>`}).join('')}</div>
  ${(()=>{const r=ro?[]:recommend(id);return r.length?`<div class="fld"><span class="lb">推薦連結（內容相似度＋同分類＋日期）</span>${r.map(x=>`<div class="rec"><span><a data-go="${esc(x.o.id)}" style="cursor:pointer;text-decoration:underline">${esc(x.o.title)}</a><span class="note">${roc(x.o.date)} · ${esc(x.why.join('、'))}</span></span><button type="button" data-rec="${esc(x.o.id)}" data-rel="${x.rel}">${x.rel==='取代'?'連為新版':'連為'+x.rel}</button></div>`).join('')}</div>`:''})()}
@@ -445,6 +470,10 @@ function openItem(id){
  $('#eS').onchange=e=>upd(o=>o.status=e.target.value);
  $('#eG').onchange=e=>upd(o=>o.tags=e.target.value.split(/[\s,，、]+/).filter(Boolean));
  $('#eM').onchange=e=>upd(o=>o.notes=e.target.value);
+ const addNote=t=>{const ta=$('#eM');const lines=ta.value.split('\n').map(x=>x.trim());const line='・'+t;if(lines.includes(line))return false;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+line;return true};
+ $('#dr').querySelectorAll('[data-kp]').forEach(b=>b.onclick=()=>{if(addNote(b.dataset.kp)){upd(o=>o.notes=$('#eM').value);b.textContent='✓';b.disabled=true}else toast('筆記裡已經有這條')});
+ $('#kpAll')&&($('#kpAll').onclick=()=>{let n=0;$('#dr').querySelectorAll('.kp [data-kp]').forEach(b=>{if(b.closest('.kpr')&&b.parentElement.querySelector('.kt')&&addNote(b.dataset.kp)){n++;b.textContent='✓';b.disabled=true}});upd(o=>o.notes=$('#eM').value);toast(`加入 ${n} 條`)});
+ $('#bReNotes')&&($('#bReNotes').onclick=()=>{const add=notesToSec((it.links||[]).filter(l=>l.rel==='依據').map(l=>l.id));upd(o=>{o.sec=o.sec||{};for(const k in add)if(!(o.sec[k]||'').trim())o.sec[k]=add[k]});openItem(id);toast('已帶入空白欄位')});
  $('#dr').querySelectorAll('[data-sec]').forEach(t=>{t.style.minHeight='0';t.onchange=()=>upd(o=>{o.sec={...(o.sec||{}),[t.dataset.sec]:t.value};if(t.dataset.sec==='c')o.notes=''})});
  $('#dr').querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{upd(o=>o.links=o.links.map(l=>l.id===b.dataset.swap&&l.rel==='依據'?{...l,id:b.dataset.to}:l));openItem(id)});
  $('#bMk')&&($('#bMk').onclick=()=>{const lm=leafMap();const n=it.cats.map(c=>lm.get(c)?.l.name).filter(Boolean)[0];makeCard((n||it.title.slice(0,16))+' — 現行規定',it.cats,[id])});
