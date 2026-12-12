@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="v2.0">
+<meta name="version" content="v2.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -70,7 +70,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 @media(hover:none){#drop{display:none}}
 @media(max-width:860px){#bFilt{display:block;flex:none}}
 </style>
-<nav class="mbar" aria-label="快速操作"><button type="button" class="pri" data-act="add">＋ 匯入 PDF</button><button type="button" data-act="card">規定卡</button><button type="button" data-act="filt">篩選</button><button type="button" data-act="menu">設定</button></nav>
+<nav class="mbar" aria-label="快速操作"><button type="button" class="pri" data-act="add">＋ 匯入 PDF</button><button type="button" data-act="card">＋ 規定卡</button><button type="button" data-act="filt">篩選</button><button type="button" data-act="menu">設定</button></nav>
 <div class="bar">
   <div class="tabs scroll" id="tabs"></div>
   <div class="qs scroll" id="qs"></div>
@@ -251,6 +251,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v2.1','2026-12-12','空白規定卡關閉時自動捨棄，並清除先前誤建的空卡'],
  ['v2.0','2026-12-12','重點提示：自動整理說明各點與關鍵句（含附件），一鍵加入筆記；建立規定卡時依筆記標記自動帶入各欄'],
  ['v1.9','2026-12-12','檢視時主文與附件連續閱讀，上方分頁跳轉；搜尋命中附件會直接跳到該附件'],
  ['v1.8','2026-12-12','新分類助手：找不到分類的公文自動分群、一鍵建分類歸入；分類就地新增；手動分類會學關鍵字'],
@@ -501,7 +502,10 @@ function openItem(id){
  $('#fAt').onchange=async e=>{const f=e.target.files[0];if(!f)return;await attach(id,f);openItem(id)};
  $('#bPrev')&&($('#bPrev').onclick=()=>restorePrev(id));
 }
-function closeOv(){cur=null;$('#ov').innerHTML=''}
+/* 空白規定卡（沒標題內容、沒欄位、沒連結）關閉時自動捨棄，避免誤觸留下一堆空卡 */
+const emptyCard=x=>x&&x.kind==='card'&&!x.sample&&(!x.title||/^(新規定卡|\(未命名\))$/.test(x.title.trim()))&&!(x.notes||'').trim()&&!Object.values(x.sec||{}).some(v=>(v||'').trim())&&!(x.links||[]).length;
+function closeOv(){const a=document.activeElement;if(a&&a.blur)a.blur();const c=cur&&byId(cur);cur=null;$('#ov').innerHTML='';if(emptyCard(c)){remove(c.id);toast('已捨棄空白規定卡')}}
+setTimeout(()=>{const e=docs().filter(emptyCard);if(e.length){e.forEach(x=>remove(x.id));toast(`已清除 ${e.length} 張空白規定卡`)}},800);
 
 /* ---------- 演進脈絡：沿著「取代／延續」關係往前後追，依日期排成時間軸 ---------- */
 function lineage(id,src){src=src||docs();const get=x=>src.find(o=>o.id===x);const seen=new Set([id]);const q=[id];const edges=[];
