@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.6">
+<meta name="version" content="v3.6.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -214,7 +214,7 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
     </div>
     <div id="bigbar" class="hide"></div>
     <div id="assist" class="hide"></div>
-    <div id="inboxTools" class="hide" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="pri" id="bConfAll">全部確認自動分類</button><button type="button" id="bReclass">依目前關鍵字重新分類</button><span class="note" style="align-self:center">建議先掃過一遍，錯的點開改，再按全部確認</span></div>
+    <div id="inboxTools" class="hide" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="pri" id="bConfAll">全部確認自動分類</button><button type="button" id="bReclass">依目前關鍵字重新分類</button><button type="button" id="bRepair">修復分類</button><span class="note" style="align-self:center">建議先掃過一遍，錯的點開改，再按全部確認</span></div>
     <div id="analysis" class="hide"></div>
     <div id="list"></div>
   </section>
@@ -303,6 +303,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.6.1','2026-12-13','資料夾編號優先對應（1.2b-1 不會再被舊的「授信規定」搶走）；新增「修復分類」：補回被清空的預設小類，沒分類的公文重新自動分類'],
  ['v3.6','2026-12-13','依你的實際資料夾調整：多層資料夾依編號（如 1.2b-1）對到既有大類；LINK／ATTCH 檔視為附件；從「日期(文號)-主旨」檔名與資料夾名讀出日期、文號、主旨，並據此判斷一份公文＋附件'],
  ['v3.5.3','2026-12-13','匯入時讀不到的檔案（多半是還沒從 iCloud 下載）會明確提醒並列出；匯入中途出錯不再卡住'],
  ['v3.5.2','2026-12-13','依資料夾匯入時可勾選要匯入的資料夾；名稱含「備份」「HTML」的預設不匯入'],
@@ -370,6 +371,7 @@ const setSync=t=>$('#sync').textContent=t;
 if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 
 /* 一次性修正：舊版預設關鍵字「行員」會誤中「本行員工」 */
+setTimeout(()=>{if(!LS.get('gwm.mig2')&&docs().some(x=>x.kind==='doc'&&!x.cats.length)){repairTax(true)}LS.set('gwm.mig2',1)},1800);
 setTimeout(()=>{if(LS.get('gwm.mig1'))return;const t=items.find(x=>x.id==='_tax');if(t){const T=clean(t);let ch=false;T.depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>{const k=(l.kw||'').split('|');if(l.id==='l_員工優惠存放款'&&k.includes('行員')){l.kw=k.map(x=>x==='行員'?'行員優惠':x).join('|');ch=true}})));if(ch)save(T,1)}LS.set('gwm.mig1',1)},1200);
 
 /* ---------- 篩選狀態 ---------- */
@@ -762,10 +764,12 @@ function parse0(text,fname){
  return{title:(sub||fname.replace(/\.pdf$/i,'')).replace(/[。，,]$/,'').slice(0,120),no,date,hasSub:!!sub}
 }
 /* 自動分類：主旨命中×5、內文命中×1（同一字最多算3次），資料夾名稱命中×8；取分數最高、且≥最高分40%的小類，最多3個 */
+/* 太廣的字（純數字年度、員工、同仁…）不拿來分類 */
+const WEAK_KW=/^(\d+|員工|人員|同仁|本行|行員|未分小類|其他)$/;
 function suggest(title,text,path){const t=title.replace(/\s+/g,''),n=text.replace(/\s+/g,''),p=(path||'').replace(/\s+/g,'');const sc=[];
- tax().depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>{const ks=[l.name,...(l.kw||'').split('|')].filter(k=>k&&k.length>1);let v=0;
-  ks.forEach(k=>{if(t.includes(k))v+=5;const m=n.split(k).length-1;v+=Math.min(m,3);if(p.includes(k))v+=8});if(v)sc.push([l.id,v])})));
- sc.sort((a,b)=>b[1]-a[1]);if(!sc.length)return[];const top=sc[0][1];return sc.filter(x=>x[1]>=Math.max(2,top*.4)).slice(0,3).map(x=>x[0])}
+ tax().depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>{const ks=[l.name,...(l.kw||'').split('|')].filter(k=>k&&k.length>1&&!WEAK_KW.test(k));let v=0;
+  ks.forEach(k=>{if(t.includes(k))v+=5;const m=n.split(k).length-1;v+=Math.min(m,3);if(p.includes(k))v+=8});if(v)sc.push([l.id,v,d.id])})));
+ sc.sort((a,b)=>b[1]-a[1]);if(!sc.length)return[];const top=sc[0][1],td=sc[0][2];return sc.filter(x=>x[2]===td&&x[1]>=Math.max(2,top*.4)).slice(0,3).map(x=>x[0])}
 /* 檔案指紋：內容一樣就算同一份，不管檔名 */
 async function fp(buf){try{const h=new Uint8Array(await crypto.subtle.digest('SHA-256',buf));return[...h.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
 async function readPdf(f){const buf=await f.arrayBuffer();if(!buf.byteLength)throw new Error('empty');let text='',pages=0;const hash=await fp(buf);
@@ -885,7 +889,8 @@ function folderPlan(rows,dupN=0){return new Promise(res=>{{const t=document.getE
  /* 對應規則：路徑中第一個符合既有大類（看編號，如 1.2b-1）的資料夾 = 大類，下一層 = 小類，更深 = 標籤；都對不上時第一層 = 大類、第二層 = 小類 */
  const gHit=(TT,n)=>{for(const d of TT.depts)for(const g of d.groups){if(g.code&&(n===g.code||(n.startsWith(g.code)&&!/[\w.\-]/.test(n.charAt(g.code.length)))))return{d,g};if(fnorm(n)===g.name)return{d,g}}return null};
  const lHit=(g,n)=>{if(!g)return null;const f=fnorm(n);return g.leaves.find(l=>l.name===n||l.name===f)||g.leaves.find(l=>Math.min(l.name.length,f.length)>=4&&(f.includes(l.name)||l.name.includes(f)))};
- const mapCp=(TT,cp)=>{if(!cp.length)return null;for(let i=0;i<cp.length;i++){const h=gHit(TT,cp[i]);if(h)return{d:h.d,g:h.g,gRaw:cp[i],lRaw:cp[i+1]||'',tags:cp.slice(i+2)}}return{d:null,g:null,gRaw:cp[0],lRaw:cp[1]||'',tags:cp.slice(2)}};
+ const codeHit=(TT,n)=>{for(const d of TT.depts)for(const g of d.groups)if(g.code&&(n===g.code||(n.startsWith(g.code)&&!/[\w.\-]/.test(n.charAt(g.code.length)))))return{d,g};return null};
+ const mapCp=(TT,cp)=>{if(!cp.length)return null;for(let i=0;i<cp.length;i++){const h=codeHit(TT,cp[i]);if(h)return{d:h.d,g:h.g,gRaw:cp[i],lRaw:cp[i+1]||'',tags:cp.slice(i+2)}}for(let i=0;i<cp.length;i++){const h=gHit(TT,cp[i]);if(h)return{d:h.d,g:h.g,gRaw:cp[i],lRaw:cp[i+1]||'',tags:cp.slice(i+2)}}return{d:null,g:null,gRaw:cp[0],lRaw:cp[1]||'',tags:cp.slice(2)}};
  const tops=[...new Set(rows.map(x=>segs(x)[0]||'（最上層）'))];const SKIPRE=/備份|backup|html|匯總|彙總|暫存|temp/i;const skip=new Set(tops.filter(t=>SKIPRE.test(t)));
  const best=(()=>{const sc=new Map();rows.forEach(x=>{const m=mapCp(T,catPath(x));if(m&&m.d)sc.set(m.d.id,(sc.get(m.d.id)||0)+1)});const top=[...sc].sort((a,b)=>b[1]-a[1])[0];return T.depts.find(d=>top&&d.id===top[0])||T.depts[0]})();
  const b=document.createElement('div');b.className='modal sheet';
@@ -992,6 +997,11 @@ async function ingest0(files){files=[...files];
  toast((ok||att||upd||recl||merged?'':'沒有新公文：')+parts.join('；'),12000)}
  if(unread.length>3)unreadBox(unread,fs.length);
 }
+/* 修復：預設大類的小類被清空時補回；沒有分類的公文重新自動分類（放進「待整理」等你確認） */
+function repairTax(silent){const t=items.find(x=>x.id==='_tax');let restored=0;
+ if(t){const T=clean(t);DEFAULT_TAX.depts.forEach(dd=>dd.groups.forEach(dg=>{const d=T.depts.find(x=>x.id===dd.id);const g=d&&d.groups.find(x=>x.id===dg.id);if(g){dg.leaves.forEach(l=>{if(!g.leaves.some(x=>x.id===l.id||x.name===l.name)){g.leaves.push({...l});restored++}})}}));if(restored)save(T,1)}
+ let n=0;docs().filter(x=>x.kind==='doc'&&!x.cats.length).forEach(x=>{const sg=suggest(x.title,TXT.get(x.id)||'',(x.file?.path||'')+'/'+(x.file?.name||''));if(sg.length){const o=clean(x);o.cats=sg;o.auto=1;save(o,1);n++}});
+ render();if(!silent||n||restored)toast(`分類修復：補回 ${restored} 個被刪掉的預設小類；${n} 份沒分類的公文已重新自動分類，請到「待整理」確認`,12000);return n}
 function reclassify(){let n=0;docs().filter(x=>x.kind==='doc'&&(!x.cats.length||x.auto)).forEach(x=>{const s=suggest(x.title,TXT.get(x.id)||'',x.file?.name||'');if(s.length){const o=clean(x);o.cats=s;o.auto=1;save(o,1);n++}});render();toast(`重新自動分類 ${n} 份`)}
 function confirmAll(){let n=0;docs().filter(x=>x.auto&&x.cats.length).forEach(x=>{const o=clean(x);delete o.auto;save(o,1);n++});render();toast(`已確認 ${n} 份`)}
 /* ---------- 檢視：主文＋所有附件連續閱讀，上方分頁快速跳轉，頁面捲到才繪製 ---------- */
@@ -1260,7 +1270,7 @@ $('#bCard').onclick=newCard;
 $('#bConfAll').onclick=confirmAll;
 $('#bSel').onclick=()=>setSel(!selMode);$('#bSelX').onclick=()=>setSel(false);
 $('#bSelAll').onclick=()=>{view().forEach(x=>{if(!x.it.sample&&x.it.kind==='doc')SEL.add(x.it.id)});render()};
-$('#bMerge').onclick=()=>exportSel(true);$('#bEach').onclick=()=>exportSel(false);$('#bReclass').onclick=reclassify;
+$('#bMerge').onclick=()=>exportSel(true);$('#bEach').onclick=()=>exportSel(false);$('#bReclass').onclick=reclassify;$('#bRepair').onclick=()=>repairTax(false);
 $('#fDir').onchange=e=>{ingest(e.target.files);e.target.value=''};
 $('#bMenu').onclick=settings;
 $('#q').oninput=e=>{F.q=e.target.value;F.lim=80;render()};
