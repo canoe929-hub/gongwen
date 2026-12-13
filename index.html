@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.5">
+<meta name="version" content="v3.5.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -35,7 +35,7 @@ header{padding:20px 16px 12px;max-width:1240px;margin:auto;display:flex;flex-wra
 header h1.brand{display:flex;align-items:center;gap:12px}header h1.brand img{width:clamp(38px,6vw,52px);height:auto;border-radius:22%;flex:none}
 header h1{font-size:clamp(32px,6vw,48px);font-weight:900;letter-spacing:-.02em}
 header p{margin:4px 0 0;color:var(--mute);font-size:14px}
-.dironly{}@media(hover:none){.dironly{display:none}}
+.dironly{}
 #ver{}.verchip{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute);cursor:pointer}
 #sync{display:inline-block;margin-left:8px;font-size:13px;color:var(--teal)}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -67,7 +67,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 #bFilt{display:none}
 .mbar{display:none}
 @media(max-width:860px){header .acts{display:none}header{padding-top:14px}header h1{font-size:32px}.mbar{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:6px;position:fixed;left:0;right:0;bottom:0;z-index:25;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.mbar button{padding:0 6px;font-size:14px}body{padding-bottom:76px}}
-@media(hover:none){#drop{display:none}}
+
 @media(max-width:860px){#bFilt{display:block;flex:none}}
 </style>
 <nav class="mbar" aria-label="快速操作"><button type="button" class="pri" data-act="add">＋ 匯入 PDF</button><button type="button" data-act="card">＋ 規定卡</button><button type="button" data-act="filt">篩選</button><button type="button" data-act="menu">設定</button></nav>
@@ -301,6 +301,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.5.1','2026-12-13','修正 Mac 的 Dock App 可能被誤判成手機，導致「匯入資料夾」按鈕變成只能選 PDF'],
  ['v3.5','2026-12-13','同一個資料夾再匯入時，已匯入過的公文也能依資料夾重新分類，並把被拆開的附件合併回主文；新公文記錄原始資料夾路徑'],
  ['v3.4','2026-12-13','整理助手：參考已分類的相似公文建議分類（可逐份確認）；主題詞排除公司全名、年度數字等雜訊'],
  ['v3.3','2026-12-13','依資料夾結構匯入（資料夾→大類／小類／標籤，同一子資料夾的主文與附件不拆散）；久未開啟提醒（預設 6 個月，可檢視後刪除或保留）'],
@@ -1225,7 +1226,9 @@ function newCard(){const it={id:nid('c'),kind:'card',title:'新規定卡',no:'',
 
 /* ---------- 事件 ---------- */
 /* 匯入選單：電腦可選整個資料夾或 PDF；手機（不支援資料夾）直接選檔 */
-const canDir='webkitdirectory' in document.createElement('input')&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const canDir='webkitdirectory' in document.createElement('input')&&!isIOS;
+if(isIOS){const d=document.getElementById('drop');if(d)d.style.display='none'}
 function importMenu(anchor){if(!canDir){$('#fIn').click();return}document.querySelector('.imenu')?.remove();
  const m=document.createElement('div');m.className='imenu';m.setAttribute('role','menu');
  m.innerHTML=`<button type="button" role="menuitem" data-im="dir"><b>整個資料夾</b><span>含子資料夾與附件，資料夾名稱幫助分類</span></button><button type="button" role="menuitem" data-im="file"><b>PDF 檔（可多選）</b><span>單份或幾份新公文</span></button><div class="note" style="padding:6px 10px 2px">也可以直接把資料夾從 Finder 拖進網頁</div>`;
