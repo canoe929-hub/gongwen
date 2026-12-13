@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.9">
+<meta name="version" content="v3.9.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -208,6 +208,8 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .bw{margin:0 0 16px}.bwh{display:flex;align-items:center;gap:8px;margin:0 0 10px}.bwh h3{margin:0;font-size:17px}.bwh .sp{flex:1}
 .bwd{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 8px;padding:0 2px;background:none;border:0;min-height:32px;cursor:pointer;color:var(--mute);font-size:13px;letter-spacing:.04em;text-align:left}
 .bwd b{color:var(--ink);font-size:14px}.bwd .ar{transition:transform .2s;display:inline-block}.bwd[aria-expanded=false] .ar{transform:rotate(-90deg)}.bwd .ln{flex:1;height:1px;background:var(--line)}
+.bwc .sub{margin-left:auto;font-size:12px;color:var(--mute);font-weight:700}.bwc.dc{min-height:128px}.bwc.dc .nm{font-size:18px}.bwc.lc{min-height:80px}.bwc .nm small{flex:none}.bwc .top:empty{display:none}
+.bwl[hidden]{display:none}
 .kpis{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin:0 0 18px}
 .kpi{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);min-height:104px;position:relative;overflow:hidden}
 .kpi .kl{font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:4px}.kpi .kl i{font-style:normal;margin-left:auto;font-size:18px;line-height:1;opacity:.6}
@@ -344,6 +346,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.9.1','2026-12-14','分類瀏覽改成一層層點進去：首頁看部門（1.0～5.0、人事）→ 大類 → 小類卡片；上方路徑可跳回任一層'],
  ['v3.9','2026-12-14','首頁最上方新增總覽：館藏公文（本月新增、規定卡數）、常用公文（近 90 天打開 2 次以上）、久未翻閱（超過 6 個月沒打開），後兩者可點入查看'],
  ['v3.8.2','2026-12-14','首頁直接刪除空分類：0 份的卡片右下角有「✕ 刪除」，「其他」區可一次刪除全部空分類'],
  ['v3.8.1','2026-12-14','拆出附件後直接打開新的那份；檔名有「114.12.3版」這類日期會自動帶入發文日'],
@@ -575,24 +578,30 @@ function render(fromRemote){
    else if(off&&!F.grp){bw.innerHTML=stats+`<div class="bwh"><button type="button" data-btog="1">▸ 依分類瀏覽</button></div>`}
    else if(!F.grp){
     const rec=all.filter(x=>x.kind==='doc').slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,8);
-    bw.innerHTML=stats+`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`+
-    (rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span></div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
-    depts.map(d=>{const open=!dOff[d.id];const dn=cnt(x=>x.cats.some(c=>lm.get(c)?.d?.id===d.id));
+    const DPAL=['#7f9cb3','#c0957f','#86ab95','#a08fb8','#a9a274','#b58aa0','#7fa9b0'];const atHome=F.dept==='all';const D1=atHome?null:T.depts.find(d=>d.id===F.dept);
+    const dCnt=d=>all.filter(x=>x.kind==='doc'&&x.cats.some(c=>lm.get(c)?.d?.id===d.id));
+    const dCards=`<div class="bwg dg">${T.depts.map((d,i)=>{const L=dCnt(d);const gs=d.groups.map(g=>[g,inG(g).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+      return `<button type="button" class="bwc dc ${L.length||d.groups.length?'':'z'}" style="--ac:${DPAL[i%DPAL.length]}" data-dept="${esc(d.id)}"><span class="top">${d.code?`<span class="cd">${esc(d.code)}</span>`:''}<span class="sub">${d.groups.length} 個大類 ›</span></span><span class="nm">${esc(d.name)}<small>${L.length}</small></span>${gs.length?`<span class="lv">${gs.map(([g,c])=>`<span>${esc(g.code||g.name)} ${c}</span>`).join('')}</span>`:`<span class="qq">${d.groups.length?'還沒有公文':'還沒有分類，匯入資料夾時自動建立'}</span>`}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}</button>`}).join('')}</div>`;
+    bw.innerHTML=(atHome?stats+`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`:
+      `<div class="crumb" style="margin-bottom:6px"><button type="button" data-dept="all">‹ 首頁</button><span class="note">›</span><b>${esc(D1?(D1.code?D1.code+' ':'')+D1.name:'')}</b></div>${D1?`<div class="gsum">${D1.groups.length} 個大類・${dCnt(D1).length} 份公文・點大類看小類</div>`:''}`)+
+    (atHome&&rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span></div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
+    (atHome?`<div class="bwd" style="cursor:default"><b>部門</b><span class="ln"></span></div>`+dCards:'')+(atHome?[]:depts).map(d=>{const open=true;const dn=cnt(x=>x.cats.some(c=>lm.get(c)?.d?.id===d.id));
      const SEC={'1.0':'檢索','1.1':'授信規定','1.2':'公文','1.3':'SOP與案例教材','1.4':'個人筆記與工具'};const secOf=g=>{const m=(g.code||'').match(/^(\d+\.\d+)/);return m?m[1]:''};const secs=[...new Set(d.groups.map(secOf))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b,'en',{numeric:true}));const multi=secs.filter(Boolean).length>1;
      const used=g=>items.some(x=>x.kind==='card'&&(x.cats||[]).some(c=>g.leaves.some(l=>l.id===c)));
      const card=g=>{const L=inG(g);const n=L.length;const nw=L.filter(x=>x.date&&x.date>=RECENT).length;
       const top=g.leaves.map(l=>[l,LC.get(l.id)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
       const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
       return `<button type="button" class="bwc ${n?'':'z'}" style="--ac:${ac.get(g.id)}" data-grp="${esc(g.id)}"><span class="top">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}${nw?`<span class="nw" title="近 3 個月發文">近期 ${nw}</span>`:''}</span><span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>`<span>${esc(l.name)} ${c}</span>`).join('')}</span>`:''}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}${!n&&!used(g)?`<span class="bdel" role="button" tabindex="0" data-bgdel="${esc(g.id)}" aria-label="刪除這個空分類">✕ 刪除</span>`:''}</button>`};
-     return `<button type="button" class="bwd" data-bdept="${esc(d.id)}" aria-expanded="${open}"><span class="ar">▾</span><b>${esc((d.code?d.code+' ':'')+d.name)}</b><span>${d.groups.length} 類・${dn} 份</span><span class="ln"></span></button>`+(open?(d.groups.length?(multi?secs.map(sc=>{const gs=d.groups.filter(g=>secOf(g)===sc);const em=gs.filter(g=>!inG(g).length&&!used(g));return `<div class="bws">${sc?`<b>${esc(sc)}</b> ${esc(SEC[sc]||'')}`:'其他'}<span class="note">${gs.length} 類</span>${!sc&&em.length?`<button type="button" class="mini" style="margin-left:auto;color:var(--claret)" data-bgdel="${esc(em.map(g=>g.id).join(','))}">刪除 ${em.length} 個空分類</button>`:''}</div><div class="bwg">${gs.map(card).join('')}</div>`}).join(''):`<div class="bwg">${d.groups.map(card).join('')}</div>`):`<div class="bwempty">還沒有分類。匯入《${esc((d.code?d.code:'')+d.name)}》資料夾時，會依子資料夾自動建立。</div>`):'')}).join('')}
+     return ``+(open?(d.groups.length?(multi?secs.map(sc=>{const gs=d.groups.filter(g=>secOf(g)===sc);const em=gs.filter(g=>!inG(g).length&&!used(g));return `<div class="bws">${sc?`<b>${esc(sc)}</b> ${esc(SEC[sc]||'')}`:'其他'}<span class="note">${gs.length} 類</span>${!sc&&em.length?`<button type="button" class="mini" style="margin-left:auto;color:var(--claret)" data-bgdel="${esc(em.map(g=>g.id).join(','))}">刪除 ${em.length} 個空分類</button>`:''}</div><div class="bwg">${gs.map(card).join('')}</div>`}).join(''):`<div class="bwg">${d.groups.map(card).join('')}</div>`):`<div class="bwempty">還沒有分類。匯入《${esc((d.code?d.code:'')+d.name)}》資料夾時，會依子資料夾自動建立。</div>`):'')}).join('')}
    else{let G=null;for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)G=g;
-    if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>(b[1]>0)-(a[1]>0));const L=inG(G);const cards=cnt(x=>x.kind==='card'&&x.cats.some(c=>lm.get(c)?.g.id===G.id));
+    if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>b[1]-a[1]);const L=inG(G);const cards=cnt(x=>x.kind==='card'&&x.cats.some(c=>lm.get(c)?.g.id===G.id));
      const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
-     bw.innerHTML=`<div class="bwtop" style="--ac:${ac.get(G.id)}"><div class="crumb"><button type="button" data-bhome="1">‹ 全部分類</button><span class="note">›</span><b style="color:${ac.get(G.id)}">${esc((G.code?G.code+' ':'')+G.name)}</b>${F.leaf?`<span class="note">›</span><b>${esc(lm.get(F.leaf)?.l.name||'')}</b>`:''}</div>
+     const GD=T.depts.find(d=>d.groups.includes(G));const lcard=([l,c])=>{const LL=all.filter(x=>x.kind==='doc'&&x.cats.includes(l.id));const la=LL.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];const nw=LL.filter(x=>x.date&&x.date>=RECENT).length;return `<button type="button" class="bwc lc ${c?'':'z'}" style="--ac:${ac.get(G.id)}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}"><span class="top">${nw?`<span class="nw">近期 ${nw}</span>`:''}</span><span class="nm">${esc(l.name)}<small>${c}</small></span>${la?`<span class="la">最新 ${esc(roc(la.date))}・${esc(la.title)}</span>`:`<span class="qq">${c?'':'還沒有公文'}</span>`}</button>`};
+     bw.innerHTML=`<div class="bwtop" style="--ac:${ac.get(G.id)}"><div class="crumb"><button type="button" data-dept="all">‹ 首頁</button><span class="note">›</span>${GD?`<button type="button" data-dept="${esc(GD.id)}">${esc((GD.code?GD.code+' ':'')+GD.name)}</button><span class="note">›</span>`:''}<b style="color:${ac.get(G.id)}">${esc((G.code?G.code+' ':'')+G.name)}</b>${F.leaf?`<span class="note">›</span><b>${esc(lm.get(F.leaf)?.l.name||'')}</b>`:''}</div>
       <div class="gsum">${L.length} 份公文${cards?`・${cards} 張規定卡`:''}${last?`・最新 ${esc(roc(last.date))}`:''}${G.q?`・${esc(G.q)}`:''}</div>
-      <div class="bwl"><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${L.length}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div></div>`;
+      <div class="bwl" ${!F.leaf&&ls.length?'hidden':''}><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${L.length}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div></div>${!F.leaf&&ls.length?`<div class="bwd" style="cursor:default"><b>小類</b><span>${ls.length} 個・點進去只看那一類</span><span class="ln"></span></div><div class="bwg">${ls.map(lcard).join('')}</div><div class="bwd" style="cursor:default;margin-top:18px"><b>這個大類的全部公文</b><span class="ln"></span></div>`:''}`;
      const sel=bw.querySelector('.bwl [aria-pressed=true]');if(sel&&sel.scrollIntoView&&!sel.dataset.gall)requestAnimationFrame(()=>sel.scrollIntoView({block:'nearest',inline:'center'}))}}}}
- const ttl=F.leaf?lm.get(F.leaf)?.l.name:F.grp?(()=>{for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)return g.code+' '+g.name})():({all:'全部',hot:'常用公文',cold:'久未翻閱',inbox:'待整理',uncat:'找不到分類',card:'規定卡',stale:'規定卡待更新',star:'★ 與我有關'}[F.st]||F.st);
+ const ttl=F.leaf?lm.get(F.leaf)?.l.name:(!F.grp&&F.dept!=='all'&&F.st==='all')?(()=>{const d=T.depts.find(x=>x.id===F.dept);return d?(d.code?d.code+' ':'')+d.name:''})():F.grp?(()=>{for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)return g.code+' '+g.name})():({all:'全部',hot:'常用公文',cold:'久未翻閱',inbox:'待整理',uncat:'找不到分類',card:'規定卡',stale:'規定卡待更新',star:'★ 與我有關'}[F.st]||F.st);
  $('#lt').textContent=ttl||'全部';
  $('#inboxTools').classList.toggle('hide',!(F.st==='inbox'&&all.length));
  {const as=$('#assist');const C=all.length&&(F.st==='inbox'||F.st==='uncat')?clusters():null;
