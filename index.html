@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.7.1">
+<meta name="version" content="v3.8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -208,6 +208,8 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .bw{margin:0 0 16px}.bwh{display:flex;align-items:center;gap:8px;margin:0 0 10px}.bwh h3{margin:0;font-size:17px}.bwh .sp{flex:1}
 .bwd{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 8px;padding:0 2px;background:none;border:0;min-height:32px;cursor:pointer;color:var(--mute);font-size:13px;letter-spacing:.04em;text-align:left}
 .bwd b{color:var(--ink);font-size:14px}.bwd .ar{transition:transform .2s;display:inline-block}.bwd[aria-expanded=false] .ar{transform:rotate(-90deg)}.bwd .ln{flex:1;height:1px;background:var(--line)}
+.bws{display:flex;align-items:baseline;gap:8px;margin:10px 2px 6px;font-size:13px;color:var(--ink)}.bws b{color:var(--teal)}
+.bwempty{font-size:13px;color:var(--mute);padding:12px 14px;border:1px dashed var(--line);border-radius:14px}
 .bwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .bwc{--ac:var(--teal);position:relative;display:grid;gap:5px;text-align:left;align-content:start;padding:14px 14px 12px 18px;min-height:112px;background:var(--card);border:1px solid var(--line);border-radius:16px;cursor:pointer;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
 .bwc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--ac)}
@@ -308,7 +310,10 @@ const roc=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return'';const [y,m,dd]=d.sp
 
 /* ---------- 預設分類（放款科）。部門/大類/小類皆可在「設定」擴充 ---------- */
 const L=(name,kw)=>({id:'l_'+name,name,kw:kw||name});
-const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',groups:[
+const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'授信規定',groups:[
+ {id:'g_11a',code:'1.1a',name:'法令規定',q:'法律怎麼規定？',leaves:[]},
+ {id:'g_11b',code:'1.1b',name:'總行規定',q:'總行規章怎麼寫？',leaves:[]},
+ {id:'g_11c',code:'1.1c',name:'消金貸款產品辦法',q:'產品辦法條文？',leaves:[]},
  {id:'g_a',code:'1.2a',name:'貸款產品',q:'產品能不能做？',leaves:[L('房屋輕鬆貸E-GO','E-GO|輕鬆貸'),L('治家成長'),L('築巢優利貸','築巢'),L('信用貸款','信用貸款|信貸'),L('留學貸款','留學'),L('國軍貸款','國軍'),L('內政部優惠貸款','內政部|住宅補貼|租金補貼|購置住宅貸款利息補貼'),L('各企業優惠貸款','企業員工|員工優惠|團體優惠')]},
  {id:'g_b1',code:'1.2b-1',name:'法規與總行政策',q:'法規有沒有限制？',leaves:[L('72-2規定','72-2|七十二條之二'),L('央行規定','中央銀行|央行|選擇性信用管制|特定地區'),L('Q9購地貸款','購地|Q9|土地抵押'),L('B42短期買賣','B42|短期買賣|短期交易'),L('二屋認定','第二戶|二屋|名下已有'),L('聯徵中心規範','聯徵|聯合徵信')]},
  {id:'g_b2',code:'1.2b-2',name:'借款人與徵信條件',q:'收入、自備款是否合理？',leaves:[L('收支比率','收支比|負債比|DBR'),L('所得認列','所得認列|所得|扣繳'),L('自備款來源','自備款'),L('投資客認定','投資客|多戶'),L('關係人案件','關係人|利害關係人'),L('借新還舊')]},
@@ -316,8 +321,11 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
  {id:'g_b4',code:'1.2b-4',name:'貸款條件與作業規定',q:'利率、年限、寬限期怎麼給？',leaves:[L('利率','利率|加碼|指標利率'),L('手續費','手續費|開辦費|帳管費'),L('貸款期限','貸款期限|年限|期間'),L('貸款年齡','年齡|屆齡'),L('寬限期','寬限'),L('總行解釋','函釋|解釋')]},
  {id:'g_c',code:'1.2c',name:'交叉銷售商品',q:'核貸後要不要加辦信用卡、壽險？',leaves:[L('房貸壽險','房貸壽險|房貸保險'),L('信用卡'),L('理財商品','基金|理財|保險商品'),L('消金競賽','競賽|業績')]},
  {id:'g_d',code:'1.2d',name:'消金作業管理',q:'',leaves:[L('系統操作','系統|操作手冊|畫面'),L('貸後追蹤','貸後|覆審|追蹤'),L('價金信託','價金信託|履約保證'),L('作業流程','作業流程|作業要點|流程'),L('稽核缺失','稽核|缺失|查核'),L('住火險保單','火險|地震險|住宅火災')]},
- {id:'g_e',code:'1.2e',name:'教育訓練及企金',q:'',leaves:[L('教育訓練','教育訓練|研習|課程'),L('受訓教材','教材|講義'),L('企金交流事項','企金|企業授信'),L('其他行政公文','')]}
+ {id:'g_e',code:'1.2e',name:'教育訓練及企金',q:'',leaves:[L('教育訓練','教育訓練|研習|課程'),L('受訓教材','教材|講義'),L('企金交流事項','企金|企業授信'),L('其他行政公文','')]},
+ {id:'g_13',code:'1.3',name:'SOP與案例教材',q:'實際怎麼做？',leaves:[]},
+ {id:'g_14',code:'1.4',name:'個人筆記與工具',q:'',leaves:[]},
 ]},
+ {id:'dp_20',code:'2.0',name:'貸款案件',groups:[]},{id:'dp_30',code:'3.0',name:'授信表單',groups:[]},{id:'dp_40',code:'4.0',name:'授信知識庫',groups:[]},{id:'dp_50',code:'5.0',name:'報表檢核',groups:[]},
  {id:'dp_hr',name:'人事福利（個人）',groups:[
  {id:'g_h1',code:'H1',name:'薪資與升等',q:'薪資、升等怎麼算？',leaves:[L('薪資調整','調薪|薪資|薪給|待遇'),L('升等考核','升等|晉升|考核|考績|甄試'),L('獎金','獎金|績效|年終|激勵')]},
  {id:'g_h2',code:'H2',name:'員工福利',q:'我有哪些福利？',leaves:[L('員工優惠存放款','員工優惠存款|員工優惠貸款|行員優惠|優惠存款|員工貸款'),L('保險健檢','團體保險|團保|健康檢查'),L('補助','補助|津貼|子女教育|生育|旅遊')]},
@@ -326,6 +334,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.8','2026-12-14','依「授信總筆記」序號整理：部門 1.0～5.0（第二大腦編號），1.0 底下分 1.1 授信規定／1.2 公文／1.3 SOP／1.4 個人筆記；匯入資料夾時依序號自動對應部門'],
  ['v3.7.1','2026-12-13','分類瀏覽升級：每個大類有自己的顏色、近 3 個月發文提醒、最新一份公文；首頁「最近匯入」；部門可收合；點進大類後小類標籤列固定在上方（手機可左右滑）'],
  ['v3.7','2026-12-13','「依分類瀏覽」：首頁用卡片列出各大類（份數、常用小類），點進去用小類標籤篩選，上方有路徑可返回'],
  ['v3.6.3','2026-12-13','多選時清單上方直接有「全選」「刪除選取」按鈕'],
@@ -398,7 +407,13 @@ const setSync=t=>$('#sync').textContent=t;
 if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 
 /* 一次性修正：舊版預設關鍵字「行員」會誤中「本行員工」 */
-function runMig2(){if(LS.get('gwm.mig3'))return;if(!docs().length)return;if(docs().some(x=>x.kind==='doc'&&!x.cats.length))repairTax(true);LS.set('gwm.mig3',1)}
+function runMig4(){if(LS.get('gwm.mig4'))return;const t=items.find(x=>x.id==='_tax');if(!t)return;const T=clean(t);
+ const D=DEFAULT_TAX;const loan=T.depts.find(d=>d.id==='dp_loan');const dl=D.depts.find(d=>d.id==='dp_loan');
+ if(loan){if(!loan.code)loan.code='1.0';if(loan.name==='放款科')loan.name='授信規定';dl.groups.forEach(g=>{if(!loan.groups.some(x=>x.id===g.id||(g.code&&x.code===g.code)))loan.groups.push({...g,leaves:g.leaves.map(l=>({...l}))})});
+  loan.groups.sort((a,b)=>(!a.code)-(!b.code)||(a.code||'').localeCompare(b.code||'','en',{numeric:true}))}
+ const hrI=T.depts.findIndex(d=>d.id==='dp_hr');D.depts.filter(d=>/^dp_[2-5]0$/.test(d.id)).forEach(d=>{if(!T.depts.some(x=>x.id===d.id||x.code===d.code)){const nd={...d,groups:[]};const k=T.depts.findIndex(x=>x.id==='dp_hr');k>=0?T.depts.splice(k,0,nd):T.depts.push(nd)}});
+ save(T,1);LS.set('gwm.mig4',1);render()}
+function runMig2(){runMig4();if(LS.get('gwm.mig3'))return;if(!docs().length)return;if(docs().some(x=>x.kind==='doc'&&!x.cats.length))repairTax(true);LS.set('gwm.mig3',1)}
 setTimeout(()=>{if(LS.get('gwm.mig1'))return;const t=items.find(x=>x.id==='_tax');if(t){const T=clean(t);let ch=false;T.depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>{const k=(l.kw||'').split('|');if(l.id==='l_員工優惠存放款'&&k.includes('行員')){l.kw=k.map(x=>x==='行員'?'行員優惠':x).join('|');ch=true}})));if(ch)save(T,1)}LS.set('gwm.mig1',1)},1200);
 
 /* ---------- 篩選狀態 ---------- */
@@ -515,7 +530,7 @@ function splitDialog(leafId){const lm=leafMap();const L=lm.get(leafId);if(!L)ret
 function render(fromRemote){
  const T=tax();const lm=leafMap();const all=docs();const src=all.length?all:SAMPLE;
  if(F.dept!=='all'&&!T.depts.some(d=>d.id===F.dept))F.dept='all';
- $('#tabs').innerHTML=[['all','全部']].concat(T.depts.map(d=>[d.id,d.name])).map(([id,n])=>`<button type="button" data-dept="${esc(id)}" aria-pressed="${F.dept===id}">${esc(n)}</button>`).join('')+`<button type="button" id="bAddDept" title="新增部門">＋ 部門</button>`;
+ $('#tabs').innerHTML=[['all','全部']].concat(T.depts.map(d=>[d.id,(d.code?d.code+' ':'')+d.name])).map(([id,n])=>`<button type="button" data-dept="${esc(id)}" aria-pressed="${F.dept===id}">${esc(n)}</button>`).join('')+`<button type="button" id="bAddDept" title="新增部門">＋ 部門</button>`;
  const depts=F.dept==='all'?T.depts:T.depts.filter(d=>d.id===F.dept);
  $('#qs').innerHTML=depts.flatMap(d=>d.groups.filter(g=>g.q).map(g=>`<button type="button" data-grp="${esc(g.id)}" aria-pressed="${F.grp===g.id&&!F.leaf}">${esc(g.q)}</button>`)).join('');
  const cnt=f=>src.filter(f).length;
@@ -538,10 +553,12 @@ function render(fromRemote){
     bw.innerHTML=`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`+
     (rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span></div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
     depts.map(d=>{const open=!dOff[d.id];const dn=cnt(x=>x.cats.some(c=>lm.get(c)?.d?.id===d.id));
-     return `<button type="button" class="bwd" data-bdept="${esc(d.id)}" aria-expanded="${open}"><span class="ar">▾</span><b>${esc(d.name)}</b><span>${d.groups.length} 類・${dn} 份</span><span class="ln"></span></button>`+(open?`<div class="bwg">${d.groups.map(g=>{const L=inG(g);const n=L.length;const nw=L.filter(x=>x.date&&x.date>=RECENT).length;
+     const SEC={'1.0':'檢索','1.1':'授信規定','1.2':'公文','1.3':'SOP與案例教材','1.4':'個人筆記與工具'};const secOf=g=>{const m=(g.code||'').match(/^(\d+\.\d+)/);return m?m[1]:''};const secs=[...new Set(d.groups.map(secOf))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b,'en',{numeric:true}));const multi=secs.filter(Boolean).length>1;
+     const card=g=>{const L=inG(g);const n=L.length;const nw=L.filter(x=>x.date&&x.date>=RECENT).length;
       const top=g.leaves.map(l=>[l,LC.get(l.id)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
       const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
-      return `<button type="button" class="bwc ${n?'':'z'}" style="--ac:${ac.get(g.id)}" data-grp="${esc(g.id)}"><span class="top">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}${nw?`<span class="nw" title="近 3 個月發文">近期 ${nw}</span>`:''}</span><span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>`<span>${esc(l.name)} ${c}</span>`).join('')}</span>`:''}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}</button>`}).join('')}</div>`:'')}).join('')}
+      return `<button type="button" class="bwc ${n?'':'z'}" style="--ac:${ac.get(g.id)}" data-grp="${esc(g.id)}"><span class="top">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}${nw?`<span class="nw" title="近 3 個月發文">近期 ${nw}</span>`:''}</span><span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>`<span>${esc(l.name)} ${c}</span>`).join('')}</span>`:''}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}</button>`};
+     return `<button type="button" class="bwd" data-bdept="${esc(d.id)}" aria-expanded="${open}"><span class="ar">▾</span><b>${esc((d.code?d.code+' ':'')+d.name)}</b><span>${d.groups.length} 類・${dn} 份</span><span class="ln"></span></button>`+(open?(d.groups.length?(multi?secs.map(sc=>{const gs=d.groups.filter(g=>secOf(g)===sc);return `<div class="bws">${sc?`<b>${esc(sc)}</b> ${esc(SEC[sc]||'')}`:'其他'}<span class="note">${gs.length} 類</span></div><div class="bwg">${gs.map(card).join('')}</div>`}).join(''):`<div class="bwg">${d.groups.map(card).join('')}</div>`):`<div class="bwempty">還沒有分類。匯入《${esc((d.code?d.code:'')+d.name)}》資料夾時，會依子資料夾自動建立。</div>`):'')}).join('')}
    else{let G=null;for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)G=g;
     if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>(b[1]>0)-(a[1]>0));const L=inG(G);const cards=cnt(x=>x.kind==='card'&&x.cats.some(c=>lm.get(c)?.g.id===G.id));
      const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -940,12 +957,17 @@ function folderPlan(rows,dupN=0){return new Promise(res=>{{const t=document.getE
  const gHit=(TT,n)=>{for(const d of TT.depts)for(const g of d.groups){if(g.code&&(n===g.code||(n.startsWith(g.code)&&!/[\w.\-]/.test(n.charAt(g.code.length)))))return{d,g};if(fnorm(n)===g.name)return{d,g}}return null};
  const lHit=(g,n)=>{if(!g)return null;const f=fnorm(n);return g.leaves.find(l=>l.name===n||l.name===f)||g.leaves.find(l=>Math.min(l.name.length,f.length)>=4&&(f.includes(l.name)||l.name.includes(f)))};
  const codeHit=(TT,n)=>{for(const d of TT.depts)for(const g of d.groups)if(g.code&&(n===g.code||(n.startsWith(g.code)&&!/[\w.\-]/.test(n.charAt(g.code.length)))))return{d,g};return null};
- const mapCp=(TT,cp)=>{if(!cp.length)return null;for(let i=0;i<cp.length;i++){const h=codeHit(TT,cp[i]);if(h)return{d:h.d,g:h.g,gRaw:cp[i],lRaw:cp[i+1]||'',tags:cp.slice(i+2)}}for(let i=0;i<cp.length;i++){const h=gHit(TT,cp[i]);if(h)return{d:h.d,g:h.g,gRaw:cp[i],lRaw:cp[i+1]||'',tags:cp.slice(i+2)}}return{d:null,g:null,gRaw:cp[0],lRaw:cp[1]||'',tags:cp.slice(2)}};
+ const deptHit=(TT,n)=>{const m=String(n).replace(/[《》〈〉\s]/g,'').match(/^(\d+\.\d+)(?![\d.a-zA-Z])/);return m?TT.depts.find(d=>d.code===m[1])||null:null};
+ const SECRE=/^[《〈]?\d+\.\d+(?![\d.a-zA-Z])/;
+ const mapCp=(TT,cp)=>{if(!cp.length)return null;for(let i=0;i<cp.length;i++){const h=codeHit(TT,cp[i]);if(h)return{d:h.d,g:h.g,gRaw:cp[i],lRaw:cp[i+1]||'',tags:cp.slice(i+2)}}for(let i=0;i<cp.length;i++){const h=gHit(TT,cp[i]);if(h)return{d:h.d,g:h.g,gRaw:cp[i],lRaw:cp[i+1]||'',tags:cp.slice(i+2)}}
+  let dd=null,last=-1;cp.forEach((n,i)=>{const h=deptHit(TT,n);if(h){dd=h;last=i}else if(dd&&SECRE.test(n))last=i});
+  if(dd){const k=last+1<cp.length?last+1:last;return{d:dd,g:null,gRaw:cp[k],lRaw:k===last?'':(cp[k+1]||''),tags:cp.slice(k+2)}}
+  return{d:null,g:null,gRaw:cp[0],lRaw:cp[1]||'',tags:cp.slice(2)}};
  const tops=[...new Set(rows.map(x=>segs(x)[0]||'（最上層）'))];const SKIPRE=/備份|backup|html|匯總|彙總|暫存|temp/i;const skip=new Set(tops.filter(t=>SKIPRE.test(t)));
  const best=(()=>{const sc=new Map();rows.forEach(x=>{const m=mapCp(T,catPath(x));if(m&&m.d)sc.set(m.d.id,(sc.get(m.d.id)||0)+1)});const top=[...sc].sort((a,b)=>b[1]-a[1])[0];return T.depts.find(d=>top&&d.id===top[0])||T.depts[0]})();
  const b=document.createElement('div');b.className='modal sheet';
  const live=()=>rows.filter(x=>!skip.has(segs(x)[0]||'（最上層）'));
- const draw=()=>{const map=new Map();live().forEach(x=>{const m=mapCp(T,catPath(x));if(!m)return;const gk=m.g?`${m.d.name} › ${(m.g.code?m.g.code+' ':'')+m.g.name}`:`新增大類「${fnorm(m.gRaw)}」`;
+ const draw=()=>{const map=new Map();live().forEach(x=>{const m=mapCp(T,catPath(x));if(!m)return;const gk=m.g?`${(m.d.code?m.d.code+' ':'')+m.d.name} › ${(m.g.code?m.g.code+' ':'')+m.g.name}`:`${m.d?(m.d.code?m.d.code+' ':'')+m.d.name+' › ':''}新增大類「${fnorm(m.gRaw)}」`;
    if(!map.has(gk))map.set(gk,{old:!!m.g,ls:new Map()});const L=m.g?lHit(m.g,m.lRaw):null;const lk=m.lRaw?(L?`沿用「${L.name}」`:`新增「${fnorm(m.lRaw)}」`):'未分小類';const e=map.get(gk).ls;e.set(lk,(e.get(lk)||0)+1)});
   return [...map].map(([gk,v])=>`<div class="fpg"><div><b>${v.old?'✓':'＋'} ${esc(gk)}</b></div>${[...v.ls].map(([l,c])=>`<div class="note fpl">└ ${esc(l)}（${c}）</div>`).join('')}</div>`).join('')||'<div class="note">沒有要匯入的檔案</div>'};
  b.innerHTML=`<div><div class="dh" style="top:-18px"><strong>依資料夾結構匯入？</strong><button type="button" data-cancel>取消匯入</button></div>
@@ -967,7 +989,7 @@ function folderPlan(rows,dupN=0){return new Promise(res=>{{const t=document.getE
   if(mode==='auto'){b.remove();res({mode:'auto',bundles,excl});return}
   const TT=clean(tax());const D=TT.depts.find(d=>d.id===b.querySelector('#fpD').value)||TT.depts[0];const hr=TT.depts.find(d=>/人事/.test(d.name));const catOf=new Map();
   rows.forEach(x=>{if(excl.has(x))return;const m=mapCp(TT,catPath(x));if(!m)return;let G=m.g;
-   if(!G){const tgt=hr&&HR_HINT.test(m.gRaw)?hr:D;G=tgt.groups.find(g=>g.name===fnorm(m.gRaw));if(!G){G={id:nid('g'),code:'',name:fnorm(m.gRaw),q:'',leaves:[]};tgt.groups.push(G)}}
+   if(!G){const tgt=m.d?TT.depts.find(d=>d.id===m.d.id)||D:hr&&HR_HINT.test(m.gRaw)?hr:D;G=tgt.groups.find(g=>g.name===fnorm(m.gRaw));if(!G){G={id:nid('g'),code:'',name:fnorm(m.gRaw),q:'',leaves:[]};tgt.groups.push(G)}}
    const ln=m.lRaw||'未分小類';let L=lHit(G,ln);if(!L){L={id:nid('l'),name:fnorm(ln),kw:fnorm(ln)};G.leaves.push(L)}
    catOf.set(x,{cat:L.id,tags:m.tags.map(fnorm).filter(Boolean).slice(0,5)})});
   TT.id='_tax';TT.kind='tax';save(TT,1);const redo=!!b.querySelector('#fpR')?.checked;b.remove();res({mode:'folder',bundles,catOf,redo,excl})}})}
@@ -1264,7 +1286,7 @@ async function exportPack(mode,say){
  return{parts:part-1,items:sel.length,files:fileCount}}
 /* 匯入資料先消毒：只接受預期的欄位格式，避免備份檔被竄改夾帶惡意內容 */
 const S=v=>typeof v==='string'?v.slice(0,20000):'';const N=v=>Number.isFinite(+v)?+v:0;const ID=v=>typeof v==='string'&&/^[\w#\-]{1,80}$/.test(v)?v:null;
-function sanitize(r){if(!r||!ID(r.id))return null;if(r.kind==='tax'){if(!Array.isArray(r.depts))return null;const t={id:'_tax',kind:'tax',updated:N(r.updated),depts:r.depts.filter(d=>d&&ID(d.id)).map(d=>({id:d.id,name:S(d.name).slice(0,60),groups:(d.groups||[]).filter(g=>g&&ID(g.id)).map(g=>({id:g.id,code:S(g.code).slice(0,20),name:S(g.name).slice(0,60),q:S(g.q).slice(0,80),leaves:(g.leaves||[]).filter(l=>l&&ID(l.id)).map(l=>({id:l.id,name:S(l.name).slice(0,60),kw:S(l.kw).slice(0,500)}))}))}))};return t}
+function sanitize(r){if(!r||!ID(r.id))return null;if(r.kind==='tax'){if(!Array.isArray(r.depts))return null;const t={id:'_tax',kind:'tax',updated:N(r.updated),depts:r.depts.filter(d=>d&&ID(d.id)).map(d=>({id:d.id,code:S(d.code).slice(0,10),name:S(d.name).slice(0,60),groups:(d.groups||[]).filter(g=>g&&ID(g.id)).map(g=>({id:g.id,code:S(g.code).slice(0,20),name:S(g.name).slice(0,60),q:S(g.q).slice(0,80),leaves:(g.leaves||[]).filter(l=>l&&ID(l.id)).map(l=>({id:l.id,name:S(l.name).slice(0,60),kw:S(l.kw).slice(0,500)}))}))}))};return t}
  if(!['doc','card'].includes(r.kind))return null;const fl=f=>f&&typeof f==='object'?{name:S(f.name).slice(0,200),size:N(f.size),pages:N(f.pages),hash:/^[0-9a-f]{0,64}$/.test(f.hash||'')?f.hash||'':'',...(f.replaced?{replaced:N(f.replaced)}:{})}:null;
  const o={id:r.id,kind:r.kind,title:S(r.title).slice(0,300),no:S(r.no).slice(0,80),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:'',cats:(r.cats||[]).map(ID).filter(Boolean),tags:(r.tags||[]).map(S).filter(Boolean).slice(0,30),status:STATUS.includes(r.status)?r.status:'有效',notes:S(r.notes),
   links:(r.links||[]).filter(l=>l&&ID(l.id)&&['相關','取代','延續','依據'].includes(l.rel)).map(l=>({id:l.id,rel:l.rel,...(l.why?{why:S(l.why).slice(0,300)}:{}),...(l.auto?{auto:1}:{})})),file:fl(r.file),created:N(r.created),updated:N(r.updated)};
