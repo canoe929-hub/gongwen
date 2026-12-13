@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.3">
+<meta name="version" content="v3.5">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -201,6 +201,7 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .srow{align-items:center}.srow>span:nth-child(2){flex:1;display:grid;min-width:0}.srow .sname{width:100%;min-width:140px;height:auto;padding:6px 8px;font-size:15px;font-weight:700;margin-bottom:2px}.scnt{flex:none;min-width:36px;text-align:right;color:var(--teal)}
 .fpo{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.fpo input{width:20px;height:20px;flex:none;margin-top:2px}.fpo>span{display:grid}
 .fpv{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 12px}.fpg{padding:6px 0;border-top:1px solid var(--line)}.fpg:first-child{border-top:0}.fpl{padding-left:14px}
+.simbtn{display:grid;gap:2px;width:100%;text-align:left;margin-top:8px;padding:12px 14px;background:var(--teal);color:#fff;border:0;min-height:56px}.simbtn span{font-weight:400;font-size:13px;opacity:.9}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
 </style>
   <section>
@@ -300,6 +301,8 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.5','2026-12-13','同一個資料夾再匯入時，已匯入過的公文也能依資料夾重新分類，並把被拆開的附件合併回主文；新公文記錄原始資料夾路徑'],
+ ['v3.4','2026-12-13','整理助手：參考已分類的相似公文建議分類（可逐份確認）；主題詞排除公司全名、年度數字等雜訊'],
  ['v3.3','2026-12-13','依資料夾結構匯入（資料夾→大類／小類／標籤，同一子資料夾的主文與附件不拆散）；久未開啟提醒（預設 6 個月，可檢視後刪除或保留）'],
  ['v3.2','2026-12-13','設定新增「清除公文管理器的資料」：只刪本工具資料，不影響同網址的其他工具'],
  ['v3.1','2026-12-13','大分類細分助手（超過上限提醒、依主旨拆子分類、拿掉太廣的關鍵字並移出誤分的公文、#待細分 例外提醒）；修正「行員」誤中「本行員工」；超過 3 年自動歸檔；清單依年度分組與分段顯示'],
@@ -492,8 +495,9 @@ function render(fromRemote){
  $('#lt').textContent=ttl||'全部';
  $('#inboxTools').classList.toggle('hide',!(F.st==='inbox'&&all.length));
  {const as=$('#assist');const C=all.length&&(F.st==='inbox'||F.st==='uncat')?clusters():null;
-  if(C&&C.total){as.classList.remove('hide');as.innerHTML=`<div class="ah">整理助手：${C.total} 份公文找不到合適分類</div>
-   ${C.out.length?`<p class="note" style="margin:4px 0 8px">系統從主旨找到這些共同主題，按一下就建立新分類並一次歸入：</p><div class="clu">${C.out.map((c,i)=>`<button type="button" data-clu="${i}"><b>${esc(c.t)}</b><span>${c.ids.length} 份 · 建立分類</span></button>`).join('')}</div>`:''}
+  if(C&&C.total){const SN=simSuggest().length;as.classList.remove('hide');as.innerHTML=`<div class="ah">整理助手：${C.total} 份公文找不到合適分類</div>
+   ${SN?`<button type="button" class="simbtn" id="bSim"><b>① 參考已分類的相似公文：${SN} 份有建議分類</b><span>最省事，先做這步；可逐份確認後一次套用</span></button>`:''}
+   ${C.out.length?`<p class="note" style="margin:10px 0 8px">${SN?'② ':''}剩下的，系統從主旨找到這些共同主題，按一下就建立新分類並一次歸入：</p><div class="clu">${C.out.map((c,i)=>`<button type="button" data-clu="${i}"><b>${esc(c.t)}</b><span>${c.ids.length} 份 · 建立分類</span></button>`).join('')}</div>`:''}
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${C.rest?`<button type="button" data-st="uncat">逐份處理其餘 ${C.rest} 份</button>`:''}<button type="button" id="bNewCat">＋ 自訂新分類</button></div>`;as._c=C.out}
   else as.classList.add('hide')}$('#lc').textContent=v.length+' 筆';
  const ib=cnt(inbox);
@@ -695,6 +699,12 @@ function tagInput(id){const b=document.createElement('div');b.className='modal';
  b.onclick=e=>{const t=e.target.closest('[data-tg]');if(t){add(t.dataset.tg);return}if(e.target.closest('[data-y]'))add($('#tgI').value);else if(e.target===b||e.target.closest('[data-n]'))b.remove()};
  b.querySelector('#tgI').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add(e.target.value)}}}
 
+/* 把既有的一份公文（含它的附件）併入另一份當附件 */
+async function mergeInto(fromId,toId){const me=byId(fromId),t=clean(byId(toId));if(!me||!t)return;t.atts=t.atts||[];
+ const mv=async(oldKey,meta)=>{const bl=await idb.get('pdf',oldKey);if(!bl)return;const key=toId+'#a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const tx=TXT.get(oldKey)||'';await idb.put('pdf',key,bl);await idb.put('txt',key,tx);HASPDF.add(key);TXT.set(key,tx);t.atts.push({...meta,key})};
+ if(me.file)await mv(fromId,{name:me.file.name,size:me.file.size,pages:me.file.pages,hash:me.file.hash||'',t:Date.now()});for(const a of me.atts||[])await mv(a.key,{name:a.name,size:a.size,pages:a.pages,hash:a.hash||'',t:Date.now()});
+ if(me.notes)t.notes=(t.notes?t.notes+'\n\n':'')+'【附件筆記】'+me.notes;save(t,1);remove(fromId)}
+
 /* ---------- 把一份公文改掛為另一份的附件 ---------- */
 function attachPicker(id){const me=byId(id);const box=document.createElement('div');box.className='modal';
  box.innerHTML=`<div><div class="dh" style="top:-18px"><strong>設為哪一份公文的附件？</strong><button type="button" class="pri" data-x>取消</button></div><p class="note">這份的 PDF（和它原本的附件）會移到選定的公文底下，這筆資料會刪除；筆記會併入對方。</p><input id="aQ" placeholder="搜尋主旨或文號"><div class="pick" id="aList"></div></div>`;
@@ -759,9 +769,23 @@ async function attach(id,f){await replaceFile(id,f,await readPdf(f));render()}
 async function restorePrev(id){try{const prev=await idb.get('pdf',id+'#prev');if(!prev){toast('找不到上一版檔案');return}const cur=await idb.get('pdf',id);await idb.put('pdf',id,prev);if(cur)await idb.put('pdf',id+'#prev',cur);
  const o=clean(byId(id));[o.file,o.prevFile]=[o.prevFile,o.file];save(o);toast('已切換回上一版檔案');openItem(id)}catch(e){toast('還原失敗')}}
 /* ---------- 新分類助手：找主題、建分類、學關鍵字 ---------- */
-const STOP=/年度|年|月|日|推動|加強|調整|增訂|實施|強化|落實|研議|請各|營業|活動|宣導|本行|請查照|查照|辦理|有關|關於|檢送|修正|訂定|函|公告|規定|事項|作業|案件|如說明|說明|主旨|請|各單位|轉知|自即日起|為配合|配合|一案|乙案|及|與|之|等|並|於|為|本|貴|單位|同仁|分行|營業單位|通知|重申|請依|實施|辦法|要點|注意/g;
-const ngrams=t=>{const out=new Set();(norm(t).replace(STOP,'|').match(/[一-鿿]+|[A-Za-z0-9]+/g)||[]).filter(x=>x.length>=2).forEach(run=>{if(/^[A-Za-z0-9]+$/.test(run)){out.add(run);return}for(let n=2;n<=Math.min(5,run.length);n++)for(let i=0;i+n<=run.length;i++)out.add(run.slice(i,i+n))});return out};
+const STOP=/股份有限公司|股份有限|有限公司|股份|公司|臺灣銀行|台灣銀行|銀行|總行|行員|同仁們|本會|貴行|請轉知|處理|相關|部分|年度|年|月|日|推動|加強|調整|增訂|實施|強化|落實|研議|請各|營業|活動|宣導|本行|請查照|查照|辦理|有關|關於|檢送|修正|訂定|函|公告|規定|事項|作業|案件|如說明|說明|主旨|請|各單位|轉知|自即日起|為配合|配合|一案|乙案|及|與|之|等|並|於|為|本|貴|單位|同仁|分行|營業單位|通知|重申|請依|實施|辦法|要點|注意/g;
+const ngrams=t=>{const out=new Set();(norm(t).replace(STOP,'|').match(/[一-鿿]+|[A-Za-z0-9]+/g)||[]).filter(x=>x.length>=2).forEach(run=>{if(/^[A-Za-z0-9]+$/.test(run)){if(/[A-Za-z]/.test(run))out.add(run);return}for(let n=2;n<=Math.min(5,run.length);n++)for(let i=0;i+n<=run.length;i++)out.add(run.slice(i,i+n))});return out};
 const unclassified=()=>docs().filter(x=>x.kind==='doc'&&!x.cats.length);
+/* 參考已分好類的相似公文，建議分類（多數決，信心不足就不建議） */
+function simSuggest(){const pool=unclassified();if(!pool.length)return[];const{V,idf}=index();const ref=docs().filter(x=>x.kind==='doc'&&x.cats.length);if(ref.length<5)return[];const lm=leafMap();
+ return pool.map(u=>{const a=V.get(u.id);if(!a)return null;const sims=[];for(const r of ref){const b=V.get(r.id);if(!b)continue;let dot=0;const [sm,lg]=a.g.size<b.g.size?[a.g,b.g]:[b.g,a.g];for(const g of sm)if(lg.has(g))dot+=idf(g)**2;const sv=dot/(a.n*b.n);if(sv>.12)sims.push([r,sv])}
+  sims.sort((x,y)=>y[1]-x[1]);const top=sims.slice(0,7);if(!top.length)return null;const vote=new Map();let tot=0;top.forEach(([r,sv])=>{tot+=sv;r.cats.forEach(c=>vote.set(c,(vote.get(c)||0)+sv))});
+  const best=[...vote].sort((x,y)=>y[1]-x[1])[0];if(!best||!lm.has(best[0]))return null;const conf=best[1]/tot;if(conf<.5)return null;return{u,cat:best[0],conf,near:top[0][0]}}).filter(Boolean).sort((x,y)=>y.conf-x.conf)}
+function simDialog(){const S=simSuggest();const lm=leafMap();const b=document.createElement('div');b.className='modal sheet';
+ b.innerHTML=`<div><div class="dh" style="top:-18px"><strong>依相似公文建議分類（${S.length} 份）</strong><button type="button" data-x>取消</button></div>
+  <p class="note" style="margin-top:0">系統拿這些公文跟你已分好類的公文比對內容，找出最像的幾份，用它們的分類當建議。信心越高排越前面；不對的取消勾選即可。</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="note" id="ssN"></span><span style="display:flex;gap:6px"><button type="button" data-all="1" style="min-height:36px">全選</button><button type="button" data-all="0" style="min-height:36px">全不選</button></span></div>
+  <div class="olist" style="max-height:52vh">${S.map((x,i)=>{const m=lm.get(x.cat);return `<label><input type="checkbox" data-ss="${i}" ${x.conf>=.65?'checked':''}><span><b>${esc(x.u.title.slice(0,46))}</b><span class="note">→ <b style="color:var(--teal)">${esc(m.l.name)}</b>（${esc(m.g.code||m.g.name)}）· 信心 ${Math.round(x.conf*100)}% · 最像「${esc(x.near.title.slice(0,18))}」</span></span></label>`}).join('')||'<div class="note" style="padding:12px">目前沒有可信的建議</div>'}</div>
+  <button type="button" class="pri" data-ok style="width:100%;margin-top:10px">套用勾選的建議</button></div>`;
+ document.body.append(b);const cbs=[...b.querySelectorAll('[data-ss]')];const upd=()=>{b.querySelector('#ssN').textContent=`已選 ${cbs.filter(c=>c.checked).length}／${S.length}（信心 65% 以上預先勾選）`};upd();b.addEventListener('change',upd);
+ b.onclick=e=>{if(e.target===b||e.target.closest('[data-x]')){b.remove();return}const a=e.target.closest('[data-all]');if(a){cbs.forEach(c=>c.checked=a.dataset.all==='1');upd();return}
+  if(!e.target.closest('[data-ok]'))return;let n=0;cbs.filter(c=>c.checked).forEach(c=>{const x=S[+c.dataset.ss];const o=clean(byId(x.u.id));if(!o.cats.includes(x.cat))o.cats.push(x.cat);delete o.auto;save(o,1);n++});b.remove();render();toast(`已分類 ${n} 份`)}}
 function topicsOf(it,k=3){const df=new Map();docs().forEach(d=>ngrams(d.title).forEach(g=>df.set(g,(df.get(g)||0)+1)));const N=docs().length||1;
  const c=[...ngrams(it.title)].map(g=>[g,Math.min(g.length,4)*Math.log(1+N/(df.get(g)||1))+(g.length===4?.3:0)]).sort((a,b)=>b[1]-a[1]);const out=[];const bi=x=>{const r=new Set();for(let i=0;i<x.length-1;i++)r.add(x.slice(i,i+2));return r};for(const[g]of c){const gb=bi(g);if(out.some(o=>o.includes(g)||g.includes(o)||[...bi(o)].some(z=>gb.has(z))))continue;out.push(g);if(out.length>=k)break}return out}
 function clusters(){const pool=unclassified();const m=new Map();pool.forEach(d=>ngrams(d.title).forEach(g=>{if(!m.has(g))m.set(g,new Set());m.get(g).add(d.id)}));
@@ -837,12 +861,12 @@ async function storeOrig(key,f){try{await idb.put('pdf',key,new Blob([await f.ar
 
 /* ---------- 依資料夾結構匯入：資料夾 → 大類／小類，同一子資料夾的主文＋附件 = 一份公文 ---------- */
 const fnorm=n=>String(n||'').replace(/^[\d.\-]+[a-zA-Z]?[\d\-]*\s*/,'').replace(/[（(][^)）]*[)）]/g,'').trim()||String(n||'').trim();
-function folderPlan(rows){return new Promise(res=>{{const t=document.getElementById('toast');if(t)t.style.display='none'}
+function folderPlan(rows,dupN=0){return new Promise(res=>{{const t=document.getElementById('toast');if(t)t.style.display='none'}
  const raw=x=>rel(x.f).split('/').slice(1,-1);const S=rows.map(raw);let k=0;while(S.length&&S.every(a=>a.length>k+1&&a[k]===S[0][k]))k++;
  const segs=x=>raw(x).slice(k);const dirs=new Map();rows.forEach(x=>{const d=x.dir;if(!dirs.has(d))dirs.set(d,[]);dirs.get(d).push(x)});
  const allDirs=[...dirs.keys()];
  const isCand=d=>{const fsx=dirs.get(d);if(!fsx||fsx.length<2||fsx.length>12)return false;if(allDirs.some(o=>o!==d&&o.startsWith(d+'/')))return false;return segs(fsx[0]).length>=2};
- const sure=d=>{const fsx=dirs.get(d);const mains=fsx.filter(x=>x.p.hasSub&&!ATT_NAME.test(x.f.name));const keys=new Set(mains.map(x=>numOf(x.p.no)||x.p.title));return keys.size<=1||fsx.some(x=>ATT_NAME.test(x.f.name))};
+ const sure=d=>{const fsx=dirs.get(d);const mains=fsx.filter(x=>x.p.hasSub&&!ATT_NAME.test(x.f.name));const keys=new Set(mains.map(x=>numOf(x.p.no)||x.p.title));const deep=segs(fsx[0]).length>=3;return keys.size<=1||(deep&&fsx.some(x=>ATT_NAME.test(x.f.name)))};
  const cands=allDirs.filter(isCand);const bundles=new Set(cands.filter(sure));
  const catPath=x=>{const sg=segs(x);return bundles.has(x.dir)?sg.slice(0,-1):sg};
  const T=tax();const score=d=>{let v=0;const names=new Set(rows.map(x=>catPath(x)[0]).filter(Boolean));names.forEach(n=>{if(d.groups.some(g=>(g.code&&n.includes(g.code))||fnorm(n)===g.name||n.includes(g.name)))v++});return v};
@@ -862,6 +886,7 @@ function folderPlan(rows){return new Promise(res=>{{const t=document.getElementB
   <label class="fpo"><input type="radio" name="fpm" value="folder" checked><span><b>依資料夾結構分類（建議第一次搬移用）</b><span class="note">分類直接採用，不需要再確認</span></span></label>
   <label class="fpo"><input type="radio" name="fpm" value="auto"><span><b>依內容自動分類</b><span class="note">忽略資料夾，系統依主旨與關鍵字判斷</span></span></label>
   <div class="row2" style="margin-top:8px"><div class="fld"><label for="fpD">放到哪個部門</label><select id="fpD">${T.depts.map(d=>`<option value="${esc(d.id)}" ${d.id===best.id?'selected':''}>${esc(d.name)}</option>`).join('')}<option value="_new">＋ 新部門「${esc(root)}」</option></select></div><span></span></div>
+  ${dupN?`<label class="fpo" style="background:var(--tealbg);border-radius:12px;padding:10px 12px;margin-top:8px"><input type="checkbox" id="fpR" checked><span><b>其中 ${dupN} 份之前已經匯入過：依資料夾重新分類</b><span class="note">取代原本的自動分類；同一子資料夾裡被拆開的主文與附件，會合併回一份公文（筆記、連結保留）</span></span></label>`:''}
   <div class="lb" style="margin-top:10px">哪些子資料夾是「一份公文＋附件」？</div><p class="note" style="margin:0 0 6px">勾選的資料夾會合成一份公文，附件掛在主文底下、不拆散；沒勾的資料夾視為分類。系統已先勾選判斷有把握的。</p>${bl()}
   <div class="lb" style="margin-top:10px">分類對應預覽</div><div class="fpv" id="fpV"></div>
   <button type="button" class="pri" data-go style="width:100%;margin-top:10px">開始匯入 ${rows.length} 個檔案</button></div>`;
@@ -876,7 +901,7 @@ function folderPlan(rows){return new Promise(res=>{{const t=document.getElementB
   rows.forEach(x=>{const cp=catPath(x);if(!cp.length)return;const G=locT(cp[0]);
    const ln=cp[1]||'未分小類';let L=findL(G,ln);if(!L){L={id:nid('l'),name:fnorm(ln),kw:fnorm(ln)};G.leaves.push(L)}
    catOf.set(x,{cat:L.id,tags:cp.slice(2).map(fnorm).filter(Boolean)})});
-  TT.id='_tax';TT.kind='tax';save(TT,1);b.remove();res({mode:'folder',bundles:useB?bundles:new Set(),catOf})}})}
+  TT.id='_tax';TT.kind='tax';save(TT,1);const redo=!!b.querySelector('#fpR')?.checked;b.remove();res({mode:'folder',bundles:useB?bundles:new Set(),catOf,redo})}})}
 
 /* ---------- 附件：辨識、配對主公文 ---------- */
 const ATT_NAME=/附件|附表|附錄|附檔|attach/i;
@@ -900,30 +925,35 @@ async function ingest(files){files=[...files];
  busy=true;const seen=new Set(docs().flatMap(x=>[x.file,x.prevFile,...(x.atts||[])].filter(Boolean).flatMap(f=>[f.name+'|'+f.size,f.hash].filter(Boolean))));
  let ok=0,dup=0,noText=0,auto=0,links=0,upd=0,att=0,orphan=0;
  /* 第一輪：讀文字、判斷是主公文還是附件（不保留檔案內容，省記憶體） */
- const rows=[];
+ const rows=[],dupRows=[];const exist=new Map();docs().forEach(x=>{if(x.kind!=='doc')return;[x.file,x.prevFile].filter(Boolean).forEach(q=>{exist.set(q.name+'|'+q.size,x.id);if(q.hash)exist.set(q.hash,x.id)});(x.atts||[]).forEach(a=>{exist.set(a.name+'|'+a.size,'att:'+x.id);if(a.hash)exist.set(a.hash,'att:'+x.id)})});
+ const dupRow=(f,ek)=>{if(!ek)return;const isAtt=ek.startsWith('att:');const d=byId(isAtt?ek.slice(4):ek);if(!d)return;dupRows.push({f,r:{text:''},p:{title:d.title,no:d.no,hasSub:!isAtt&&!(d.tags||[]).includes('可能是附件')},dir:dirOf(f),st:stem(f.name),att:isAtt,dupId:isAtt?null:d.id,dupAtt:isAtt})};
  for(let i=0;i<fs.length;i++){const f=fs[i];toast(`讀取中 ${i+1}/${fs.length}：${f.name}`,60000);
-  if(seen.has(f.name+'|'+f.size)){dup++;continue}
+  if(seen.has(f.name+'|'+f.size)){dupRow(f,exist.get(f.name+'|'+f.size));dup++;continue}
   try{const cv=conv.get(f);if(cv){const oh=await fp(await cv.orig.arrayBuffer());if(oh&&seen.has(oh)){dup++;continue}if(oh)seen.add(oh)}
-   const r=await readPdf(f);if(cv){r.text=cv.text;if(r.hash)r.hash='';}r.buf=null;if(r.hash&&seen.has(r.hash)){dup++;continue}seen.add(f.name+'|'+f.size);if(r.hash)seen.add(r.hash);const p=parse(r.text,f.name);
+   const r=await readPdf(f);if(cv){r.text=cv.text;if(r.hash)r.hash='';}r.buf=null;if(r.hash&&seen.has(r.hash)){dupRow(f,exist.get(r.hash));dup++;continue}seen.add(f.name+'|'+f.size);if(r.hash)seen.add(r.hash);const p=parse(r.text,f.name);
    rows.push({f,r,p,dir:dirOf(f),st:stem(f.name),att:!!cv||ATT_NAME.test(f.name)||!p.hasSub,orig:cv?cv.orig:null,oh:cv?await fp(await cv.orig.arrayBuffer()):''})}catch(e){}}
  /* 有分層資料夾：先問要不要依資料夾結構分類 */
- let plan=null;
- if(rows.length&&rows.some(x=>rel(x.f).split('/').length>=3)){busy=false;plan=await folderPlan(rows);busy=true;
+ let plan=null;const allRows=rows.concat(dupRows);
+ if(allRows.length&&allRows.some(x=>rel(x.f).split('/').length>=3)){busy=false;plan=await folderPlan(allRows,dupRows.filter(x=>x.dupId).length);busy=true;
   if(plan==='cancel'){busy=false;toast('已取消匯入');return}
+  const redo=plan.mode==='folder'&&plan.redo;if(redo)rows.push(...dupRows);
   plan.bundles.forEach(d=>{const fsx=rows.filter(x=>x.dir===d);const cand=fsx.filter(x=>!ATT_NAME.test(x.f.name)&&x.p.hasSub);
    const main=(cand.length?cand:fsx.filter(x=>!ATT_NAME.test(x.f.name)).length?fsx.filter(x=>!ATT_NAME.test(x.f.name)):fsx).slice().sort((a,b)=>a.f.name.length-b.f.name.length||a.f.name.localeCompare(b.f.name,'zh-Hant',{numeric:true}))[0];
    const folderName=d.split('/').pop();fsx.forEach(x=>{if(x===main){x.att=false;x.bmain=true;if(!x.p.hasSub)x.p.title=folderName}else{x.att=true;x.hostRow=main}})})}
  const fc=x=>plan&&plan.mode==='folder'?plan.catOf.get(x):null;
  /* 第二輪：主公文先建立 */
  const mains=[];
- for(const x of rows.filter(x=>!x.att)){const f=x.f,r=x.r,p=x.p;const n=numOf(p.no);r.buf=await f.arrayBuffer();
+ let recl=0,merged=0;
+ for(const x of rows.filter(x=>!x.att&&x.dupId)){const fcx=fc(x);const o=clean(byId(x.dupId));if(fcx){o.cats=[fcx.cat];o.tags=[...new Set([...(o.tags||[]).filter(t=>t!=='可能是附件'||!x.bmain),...fcx.tags])];delete o.auto;if(x.bmain)o.tags=o.tags.filter(t=>t!=='可能是附件');if(!o.file.path)o.file.path=rel(x.f);save(o,1);recl++}mains.push({...x,id:x.dupId});x.id=x.dupId}
+ for(const x of rows.filter(x=>!x.att&&!x.dupId)){const f=x.f,r=x.r,p=x.p;const n=numOf(p.no);r.buf=await f.arrayBuffer();
   const same=n&&docs().find(o=>o.kind==='doc'&&numOf(o.no)===n);
   if(same){await replaceFile(same.id,f,r);upd++;mains.push({...x,id:same.id});x.id=same.id;r.buf=null;continue}
-  const it={id:nid('d'),kind:'doc',title:'',no:'',date:'',cats:[],tags:[],status:'有效',notes:'',links:[],file:{name:f.name,size:f.size,pages:r.pages,hash:r.hash||''},created:Date.now(),...p};delete it.hasSub;
+  const it={id:nid('d'),kind:'doc',title:'',no:'',date:'',cats:[],tags:[],status:'有效',notes:'',links:[],file:{name:f.name,size:f.size,pages:r.pages,hash:r.hash||'',path:rel(f)},created:Date.now(),...p};delete it.hasSub;
   await storePdf(it.id,r);r.buf=null;const fcx=fc(x);if(fcx){it.cats=[fcx.cat];it.tags=[...new Set([...(it.tags||[]),...fcx.tags])];auto++}else{const sg=suggest(it.title,r.text,rel(f));it.cats=sg;if(sg.length){it.auto=1;auto++}}
   save(it,1);const al=autoLinks(it);if(al){links+=al;save(it,1)}ok++;if(!r.text.trim())noText++;mains.push({...x,id:it.id});x.id=it.id}
  /* 第三輪：附件配對 — ①內文引用的文號 ②檔名開頭相同 ③同資料夾只有一份主公文 ④同資料夾排在它前面的主公文 */
- for(const x of rows.filter(x=>x.att)){toast(`配對附件：${x.f.name}`,60000);
+ for(const x of rows.filter(x=>x.att&&x.dupId)){const h=x.hostRow&&x.hostRow.id;if(h&&h!==x.dupId&&byId(h)&&byId(x.dupId)){await mergeInto(x.dupId,h);merged++}}
+ for(const x of rows.filter(x=>x.att&&!x.dupId&&!x.dupAtt)){toast(`配對附件：${x.f.name}`,60000);
   const cites=[...new Set([...(x.r.text||'').replace(/\s+/g,'').matchAll(NO_RE)].map(m=>m[1]))];
   let host=x.hostRow&&x.hostRow.id?byId(x.hostRow.id):null;
   const same=mains.filter(m=>m.dir===x.dir);
@@ -938,9 +968,9 @@ async function ingest(files){files=[...files];
   x.r.buf=await x.f.arrayBuffer();await storePdf(it.id,x.r);x.r.buf=null;if(x.orig){const om=await storeOrig(it.id+'#o',x.orig);if(om){it.origFile=om;it.file.hash=x.oh||''}}save(it,1);orphan++;ok++;if(!x.r.text.trim())noText++}
  busy=false;F.st=plan&&plan.mode==='folder'?'all':'inbox';F.grp=F.leaf=null;F.dept='all';render();
  {const parts=[];if(ok)parts.push(`匯入 ${ok} 份公文`+(att?`、${att} 個附件已掛到主公文`:'')+(plan&&plan.mode==='folder'?`，依資料夾分類 ${auto} 份`:`，自動分類 ${auto} 份`));else if(att)parts.push(`${att} 個附件已掛到主公文`);
- if(ok-auto-orphan>0)parts.push(`${ok-auto-orphan} 份找不到分類，請看「整理助手」`);if(orphan)parts.push(`${orphan} 份找不到主公文，已標「#可能是附件」`);if(upd)parts.push(`${upd} 份已存在的公文換成新檔案`);if(links)parts.push(`找到 ${links} 條新舊公文關係`);
- if(dup)parts.push(`略過重複 ${dup} 份`);if(nonPdf)parts.push(`略過非 PDF 檔 ${nonPdf} 個`);if(noText)parts.push(`${noText} 份是掃描檔，請手動填主旨`);if(conv.size)parts.push(`${conv.size} 個 Word／Excel 已轉成 PDF`);if(offSkip)parts.push(`未勾選的 Word／Excel ${offSkip} 個未匯入`);if(convFail)parts.push(`${convFail} 個轉檔失敗`);
- toast((ok||att||upd?'':'沒有新公文：')+parts.join('；'),10000)}
+ if(ok-auto-orphan>0)parts.push(`${ok-auto-orphan} 份找不到分類，請看「整理助手」`);if(orphan)parts.push(`${orphan} 份找不到主公文，已標「#可能是附件」`);if(upd)parts.push(`${upd} 份已存在的公文換成新檔案`);if(recl)parts.push(`${recl} 份已匯入過的公文依資料夾重新分類`);if(merged)parts.push(`${merged} 份原本被拆開的附件已合併回主文`);if(links)parts.push(`找到 ${links} 條新舊公文關係`);
+ if(dup-recl-merged>0)parts.push(`略過重複 ${dup-recl-merged} 份`);if(nonPdf)parts.push(`略過非 PDF 檔 ${nonPdf} 個`);if(noText)parts.push(`${noText} 份是掃描檔，請手動填主旨`);if(conv.size)parts.push(`${conv.size} 個 Word／Excel 已轉成 PDF`);if(offSkip)parts.push(`未勾選的 Word／Excel ${offSkip} 個未匯入`);if(convFail)parts.push(`${convFail} 個轉檔失敗`);
+ toast((ok||att||upd||recl||merged?'':'沒有新公文：')+parts.join('；'),12000)}
 }
 function reclassify(){let n=0;docs().filter(x=>x.kind==='doc'&&(!x.cats.length||x.auto)).forEach(x=>{const s=suggest(x.title,TXT.get(x.id)||'',x.file?.name||'');if(s.length){const o=clean(x);o.cats=s;o.auto=1;save(o,1);n++}});render();toast(`重新自動分類 ${n} 份`)}
 function confirmAll(){let n=0;docs().filter(x=>x.auto&&x.cats.length).forEach(x=>{const o=clean(x);delete o.auto;save(o,1);n++});render();toast(`已確認 ${n} 份`)}
@@ -1216,7 +1246,7 @@ $('#sort').onchange=e=>{F.sort=e.target.value;render()};
 $('#bFilt').onclick=()=>$('#aside').classList.add('open');
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({add:()=>canDir?$('#fDir').click():$('#fIn').click(),card:newCard,filt:()=>$('#aside').classList.add('open'),menu:settings})[b.dataset.act]());
 $('#bCloseA').onclick=()=>$('#aside').classList.remove('open');
-document.addEventListener('click',e=>{const t=e.target.closest('[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#bSim,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
  if(t.id==='goBk'){e.preventDefault();settings();return}
  else if(t.dataset.clu!==undefined){const c=$('#assist')._c[+t.dataset.clu];newCatDialog({name:c.t,kw:c.t,ids:c.ids});return}
  else if(t.id==='bNewCat'){newCatDialog({});return}
@@ -1228,6 +1258,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-dept],[dat
  else if(t.dataset.goleaf!==undefined){e.preventDefault();const m=leafMap().get(t.dataset.goleaf);F.leaf=t.dataset.goleaf;F.grp=m?.g.id||null;F.dept='all';F.st='all';F.lim=80}
  else if(t.id==='goIdle'){e.preventDefault();LS.set('gwm.idleAsk',Date.now());idleDialog();return}
  else if(t.id==='idleLater'){e.preventDefault();LS.set('gwm.idleAsk',Date.now())}
+ else if(t.id==='bSim'){simDialog();return}
  else if(t.id==='goStale'){e.preventDefault();F.st='stale';F.grp=F.leaf=null}
  else if(t.dataset.mkcard!==undefined){const ts=terms();const top=view().filter(x=>x.it.kind==='doc'&&x.it.status==='有效').slice(0,3).map(x=>x.it);makeCard(F.q.trim()+' — 現行規定',top.flatMap(d=>d.cats),top.map(d=>d.id));return}
  else if(t.id==='goInbox'){e.preventDefault();F.st='inbox';F.grp=F.leaf=null}
