@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.5.1">
+<meta name="version" content="v3.5.2">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -199,6 +199,7 @@ mark{background:light-dark(#e8d9a8,#6b5a2a);color:inherit;border-radius:3px;padd
 .bigc{color:var(--claret)!important;font-weight:800!important}
 button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .srow{align-items:center}.srow>span:nth-child(2){flex:1;display:grid;min-width:0}.srow .sname{width:100%;min-width:140px;height:auto;padding:6px 8px;font-size:15px;font-weight:700;margin-bottom:2px}.scnt{flex:none;min-width:36px;text-align:right;color:var(--teal)}
+.fpchk{display:flex;gap:8px;align-items:center;cursor:pointer}.fpchk input{width:18px;height:18px}.fpg.off{opacity:.55}
 .fpo{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.fpo input{width:20px;height:20px;flex:none;margin-top:2px}.fpo>span{display:grid}
 .fpv{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 12px}.fpg{padding:6px 0;border-top:1px solid var(--line)}.fpg:first-child{border-top:0}.fpl{padding-left:14px}
 .simbtn{display:grid;gap:2px;width:100%;text-align:left;margin-top:8px;padding:12px 14px;background:var(--teal);color:#fff;border:0;min-height:56px}.simbtn span{font-weight:400;font-size:13px;opacity:.9}
@@ -301,6 +302,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.5.2','2026-12-13','依資料夾匯入時可勾選要匯入的資料夾；名稱含「備份」「HTML」的預設不匯入'],
  ['v3.5.1','2026-12-13','修正 Mac 的 Dock App 可能被誤判成手機，導致「匯入資料夾」按鈕變成只能選 PDF'],
  ['v3.5','2026-12-13','同一個資料夾再匯入時，已匯入過的公文也能依資料夾重新分類，並把被拆開的附件合併回主文；新公文記錄原始資料夾路徑'],
  ['v3.4','2026-12-13','整理助手：參考已分類的相似公文建議分類（可逐份確認）；主題詞排除公司全名、年度數字等雜訊'],
@@ -872,14 +874,17 @@ function folderPlan(rows,dupN=0){return new Promise(res=>{{const t=document.getE
  const catPath=x=>{const sg=segs(x);return bundles.has(x.dir)?sg.slice(0,-1):sg};
  const T=tax();const score=d=>{let v=0;const names=new Set(rows.map(x=>catPath(x)[0]).filter(Boolean));names.forEach(n=>{if(d.groups.some(g=>(g.code&&n.includes(g.code))||fnorm(n)===g.name||n.includes(g.name)))v++});return v};
  const best=[...T.depts].sort((a,b)=>score(b)-score(a))[0];const root=(k?S[0][k-1]:rel(rows[0].f).split('/')[0])||'匯入';
+ const SKIPRE=/備份|backup|bak|html|暫存|temp|old舊/i;const skip=new Set();
  const tree=new Map();rows.forEach(x=>{const cp=catPath(x);const g=cp[0]||'（最上層）',l=cp[1]||'';if(!tree.has(g))tree.set(g,new Map());const m=tree.get(g);m.set(l,(m.get(l)||0)+1)});
+ [...tree.keys()].forEach(g=>{if(SKIPRE.test(g))skip.add(g)});
  const findG=(d,n)=>d&&d.groups.find(g=>(g.code&&n.includes(g.code))||fnorm(n)===g.name||n.includes(g.name)||g.name.includes(fnorm(n)));
  const findL=(g,n)=>g&&g.leaves.find(l=>l.name===fnorm(n)||l.name===n||n.includes(l.name)||l.name.includes(fnorm(n)));
  const locG=(D,n)=>{let G=findG(D,n);if(G)return{D,G};for(const d of T.depts){G=findG(d,n);if(G)return{D:d,G}}const hr=T.depts.find(d=>/人事/.test(d.name));return{D:hr&&HR_HINT.test(n)?hr:D,G:null}};
  const b=document.createElement('div');b.className='modal sheet';
  const draw=()=>{const dv=b.querySelector('#fpD')?.value||best.id;const D=T.depts.find(d=>d.id===dv);
   return [...tree].map(([g,ls])=>{const o=g==='（最上層）'?null:locG(D,g);const G=o&&o.G;const n=[...ls.values()].reduce((a,c)=>a+c,0);
-   return `<div class="fpg"><div><b>📁 ${esc(g)}</b> <span class="note">${n} 份</span></div><div class="note">→ ${g==='（最上層）'?'依內容自動分類':`${esc(o.D.name)} › `+(G?`沿用大類「${esc((G.code?G.code+' ':'')+G.name)}」`:`新增大類「${esc(fnorm(g))}」`)}</div>
+   if(skip.has(g))return `<div class="fpg off"><label class="fpchk"><input type="checkbox" data-tg="${esc(g)}"><b>📁 ${esc(g)}</b> <span class="note">${[...ls.values()].reduce((a,c)=>a+c,0)} 份 · 不匯入</span></label></div>`;
+   return `<div class="fpg"><div><label class="fpchk"><input type="checkbox" data-tg="${esc(g)}" checked><b>📁 ${esc(g)}</b></label> <span class="note">${n} 份</span></div><div class="note">→ ${g==='（最上層）'?'依內容自動分類':`${esc(o.D.name)} › `+(G?`沿用大類「${esc((G.code?G.code+' ':'')+G.name)}」`:`新增大類「${esc(fnorm(g))}」`)}</div>
     ${[...ls].filter(([l])=>l).map(([l,c])=>{const L=findL(G,l);return `<div class="note fpl">└ ${esc(l)}（${c}）→ ${L?`沿用小類「${esc(L.name)}」`:`新增小類「${esc(fnorm(l))}」`}</div>`}).join('')}</div>`}).join('')};
  const bl=()=>cands.length?`<div class="olist" style="max-height:200px">${cands.map((d,i)=>`<label><input type="checkbox" data-bd="${i}" ${bundles.has(d)?'checked':''}><span><b>${esc(d.split('/').pop())}</b><span class="note">${esc(d.split('/').slice(1+k,-1).join(' › '))} · ${dirs.get(d).length} 個檔案</span></span></label>`).join('')}</div>`:'<div class="note">沒有偵測到「一個資料夾＝一份公文」的子資料夾。</div>';
  b.innerHTML=`<div><div class="dh" style="top:-18px"><strong>依資料夾結構匯入？</strong><button type="button" data-cancel>取消匯入</button></div>
@@ -889,20 +894,20 @@ function folderPlan(rows,dupN=0){return new Promise(res=>{{const t=document.getE
   <div class="row2" style="margin-top:8px"><div class="fld"><label for="fpD">放到哪個部門</label><select id="fpD">${T.depts.map(d=>`<option value="${esc(d.id)}" ${d.id===best.id?'selected':''}>${esc(d.name)}</option>`).join('')}<option value="_new">＋ 新部門「${esc(root)}」</option></select></div><span></span></div>
   ${dupN?`<label class="fpo" style="background:var(--tealbg);border-radius:12px;padding:10px 12px;margin-top:8px"><input type="checkbox" id="fpR" checked><span><b>其中 ${dupN} 份之前已經匯入過：依資料夾重新分類</b><span class="note">取代原本的自動分類；同一子資料夾裡被拆開的主文與附件，會合併回一份公文（筆記、連結保留）</span></span></label>`:''}
   <div class="lb" style="margin-top:10px">哪些子資料夾是「一份公文＋附件」？</div><p class="note" style="margin:0 0 6px">勾選的資料夾會合成一份公文，附件掛在主文底下、不拆散；沒勾的資料夾視為分類。系統已先勾選判斷有把握的。</p>${bl()}
-  <div class="lb" style="margin-top:10px">分類對應預覽</div><div class="fpv" id="fpV"></div>
+  <div class="lb" style="margin-top:10px">分類對應預覽（取消勾選的資料夾不匯入；名稱含「備份」「HTML」的預設不勾）</div><div class="fpv" id="fpV"></div>
   <button type="button" class="pri" data-go style="width:100%;margin-top:10px">開始匯入 ${rows.length} 個檔案</button></div>`;
- document.body.append(b);const pv=()=>b.querySelector('#fpV').innerHTML=draw();pv();b.querySelector('#fpD').onchange=pv;
- b.addEventListener('change',e=>{const c=e.target.closest('[data-bd]');if(c){const d=cands[+c.dataset.bd];c.checked?bundles.add(d):bundles.delete(d);pv()}});
+ document.body.append(b);const pv=()=>b.querySelector('#fpV').innerHTML=draw();pv();const upGo=()=>{const n=rows.filter(x=>!skip.has(catPath(x)[0]||'（最上層）')).length;b.querySelector('[data-go]').textContent=`開始匯入 ${n} 個檔案`};upGo();b.querySelector('#fpD').onchange=pv;
+ b.addEventListener('change',e=>{const t=e.target.closest('[data-tg]');if(t){t.checked?skip.delete(t.dataset.tg):skip.add(t.dataset.tg);pv();upGo();return}const c=e.target.closest('[data-bd]');if(c){const d=cands[+c.dataset.bd];c.checked?bundles.add(d):bundles.delete(d);pv()}});
  b.onclick=e=>{if(e.target.closest('[data-cancel]')){b.remove();res('cancel');return}if(!e.target.closest('[data-go]'))return;
-  const mode=b.querySelector('[name=fpm]:checked').value;const useB=true;
-  if(mode==='auto'){b.remove();res({mode:'auto',bundles:useB?bundles:new Set()});return}
+  const mode=b.querySelector('[name=fpm]:checked').value;const useB=true;const excl=new Set(rows.filter(x=>skip.has(catPath(x)[0]||'（最上層）')));
+  if(mode==='auto'){b.remove();res({mode:'auto',bundles:useB?bundles:new Set(),excl});return}
   const TT=clean(tax());let D=TT.depts.find(d=>d.id===b.querySelector('#fpD').value);if(!D){D={id:nid('dp'),name:root,groups:[]};TT.depts.push(D)}
   const catOf=new Map();
   const locT=n=>{let G=findG(D,n);if(G)return G;for(const d of TT.depts){G=findG(d,n);if(G)return G}const hr=TT.depts.find(d=>/人事/.test(d.name));const tgt=hr&&HR_HINT.test(n)?hr:D;G={id:nid('g'),code:'',name:fnorm(n),q:'',leaves:[]};tgt.groups.push(G);return G};
-  rows.forEach(x=>{const cp=catPath(x);if(!cp.length)return;const G=locT(cp[0]);
+  rows.forEach(x=>{const cp=catPath(x);if(!cp.length||skip.has(cp[0]))return;const G=locT(cp[0]);
    const ln=cp[1]||'未分小類';let L=findL(G,ln);if(!L){L={id:nid('l'),name:fnorm(ln),kw:fnorm(ln)};G.leaves.push(L)}
    catOf.set(x,{cat:L.id,tags:cp.slice(2).map(fnorm).filter(Boolean)})});
-  TT.id='_tax';TT.kind='tax';save(TT,1);const redo=!!b.querySelector('#fpR')?.checked;b.remove();res({mode:'folder',bundles:useB?bundles:new Set(),catOf,redo})}})}
+  TT.id='_tax';TT.kind='tax';save(TT,1);const redo=!!b.querySelector('#fpR')?.checked;b.remove();res({mode:'folder',bundles:useB?bundles:new Set(),catOf,redo,excl})}})}
 
 /* ---------- 附件：辨識、配對主公文 ---------- */
 const ATT_NAME=/附件|附表|附錄|附檔|attach/i;
@@ -937,6 +942,7 @@ async function ingest(files){files=[...files];
  let plan=null;const allRows=rows.concat(dupRows);
  if(allRows.length&&allRows.some(x=>rel(x.f).split('/').length>=3)){busy=false;plan=await folderPlan(allRows,dupRows.filter(x=>x.dupId).length);busy=true;
   if(plan==='cancel'){busy=false;toast('已取消匯入');return}
+  if(plan.excl&&plan.excl.size){for(let i=rows.length-1;i>=0;i--)if(plan.excl.has(rows[i]))rows.splice(i,1);for(let i=dupRows.length-1;i>=0;i--)if(plan.excl.has(dupRows[i]))dupRows.splice(i,1);plan.bundles.forEach(d=>{if(!rows.concat(dupRows).some(x=>x.dir===d))plan.bundles.delete(d)})}
   const redo=plan.mode==='folder'&&plan.redo;if(redo)rows.push(...dupRows);
   plan.bundles.forEach(d=>{const fsx=rows.filter(x=>x.dir===d);const cand=fsx.filter(x=>!ATT_NAME.test(x.f.name)&&x.p.hasSub);
    const main=(cand.length?cand:fsx.filter(x=>!ATT_NAME.test(x.f.name)).length?fsx.filter(x=>!ATT_NAME.test(x.f.name)):fsx).slice().sort((a,b)=>a.f.name.length-b.f.name.length||a.f.name.localeCompare(b.f.name,'zh-Hant',{numeric:true}))[0];
