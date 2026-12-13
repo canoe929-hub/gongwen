@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.8">
+<meta name="version" content="v3.8.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -334,6 +334,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.8.1','2026-12-14','拆出附件後直接打開新的那份；檔名有「114.12.3版」這類日期會自動帶入發文日'],
  ['v3.8','2026-12-14','依「授信總筆記」序號整理：部門 1.0～5.0（第二大腦編號），1.0 底下分 1.1 授信規定／1.2 公文／1.3 SOP／1.4 個人筆記；匯入資料夾時依序號自動對應部門'],
  ['v3.7.1','2026-12-13','分類瀏覽升級：每個大類有自己的顏色、近 3 個月發文提醒、最新一份公文；首頁「最近匯入」；部門可收合；點進大類後小類標籤列固定在上方（手機可左右滑）'],
  ['v3.7','2026-12-13','「依分類瀏覽」：首頁用卡片列出各大類（份數、常用小類），點進去用小類標籤篩選，上方有路徑可返回'],
@@ -701,7 +702,7 @@ function openItem(id){
  $('#dr').querySelectorAll('[data-sa]').forEach(b=>b.onclick=async()=>{const t=it.atts[+b.dataset.sa];const nid2=nid('d');const bl=await idb.get('pdf',t.key);const tx=TXT.get(t.key)||'';
   await idb.put('pdf',nid2,bl);await idb.put('txt',nid2,tx);HASPDF.add(nid2);TXT.set(nid2,tx);await idb.del('pdf',t.key);await idb.del('txt',t.key);TXT.delete(t.key);
   const p=parse(tx,t.name);save({id:nid2,kind:'doc',title:p.title,no:p.no,date:p.date,cats:clean(it.cats),tags:[],status:'有效',notes:'',links:[{id,rel:'相關'}],file:{name:t.name,size:t.size,pages:t.pages},created:Date.now()},1);
-  upd(o=>o.atts=o.atts.filter(a=>a.key!==t.key));toast('已拆成獨立公文');openItem(id)});
+  upd(o=>o.atts=o.atts.filter(a=>a.key!==t.key));render();openItem(nid2);toast('已拆成獨立公文（現在打開的就是它），分類沿用原公文，並與原公文互相連結',8000)});
  $('#bAddAtt')&&($('#bAddAtt').onclick=()=>$('#fAtt').click());
  $('#fAtt')&&($('#fAtt').onchange=async e=>{const fsel=[...e.target.files];const offs=fsel.filter(f=>OFFICE.test(f.name));const pick=new Set(offs.length?await askOffice(offs,0):[]);for(const f of fsel){try{if(OFFICE.test(f.name)){if(!pick.has(f))continue;toast('轉檔中：'+f.name,60000);const c=await officeToPdf(f);const r=await readPdf(c.file);r.text=c.text;await addAtt(id,c.file,r,f)}else if(/\.pdf$/i.test(f.name)){const r=await readPdf(f);await addAtt(id,f,r)}}catch(err){toast('無法處理：'+f.name)}}render();openItem(id)});
  $('#bMoveAtt')&&($('#bMoveAtt').onclick=()=>attachPicker(id));
@@ -819,7 +820,7 @@ const RAD={'⺠':'民','⻑':'長','⻄':'西','⺟':'母','⻘':'青','⻝':'�
 const norm=t=>String(t||'').normalize('NFKC').replace(/[\u2E80-\u2EFF]/g,c=>RAD[c]||c);
 /* 檔名／資料夾名格式：1150608(11500024201)-主旨 */
 const FN_RE=/^(\d{7})\((\d{6,14})[^)]*\)\s*[-－]?\s*(.*)$/;
-function parse(text,fname){const r0=parse0(text,fname);const m=String(fname||'').replace(/\.[^.]+$/,'').match(FN_RE);if(!m)return r0;
+function parse(text,fname){const r0=parse0(text,fname);if(!r0.date){const vm=String(fname||'').match(/(?:^|[^\d])(1\d{2})[.\-](\d{1,2})[.\-](\d{1,2})(?:版|[^\d]|$)/);if(vm&&+vm[2]<=12&&+vm[3]<=31)r0.date=`${+vm[1]+1911}-${vm[2].padStart(2,'0')}-${vm[3].padStart(2,'0')}`}const m=String(fname||'').replace(/\.[^.]+$/,'').match(FN_RE);if(!m)return r0;
  if(!r0.no)r0.no=`字第${m[2]}號`;if(!r0.date){const y=+m[1].slice(0,3)+1911;r0.date=`${y}-${m[1].slice(3,5)}-${m[1].slice(5,7)}`}
  if(!r0.hasSub&&m[3]){r0.title=m[3].replace(/_files$/,'').replace(/[。，,]$/,'').slice(0,160);r0.hasSub=true}return r0}
 function parse0(text,fname){
