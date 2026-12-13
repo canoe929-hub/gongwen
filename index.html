@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.6.1">
+<meta name="version" content="v3.6.2">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -210,7 +210,7 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
     <div id="banner" class="hide"></div>
     <div id="drop"><b>把公文資料夾或 PDF 直接拖到這裡</b><span>子資料夾、附件一起讀取；內容相同的公文、非 PDF 檔自動略過</span><span class="dzb"><button type="button" id="dzDir">選擇資料夾</button><button type="button" id="dzFile">選擇 PDF 檔</button></span></div>
     <div class="lhead"><h2 id="lt">全部</h2><span id="lc"></span>
-      <button type="button" id="bSel" style="margin-left:auto">選取匯出</button><select id="sort" style="width:auto"><option value="date">預設（搜尋時依相關度）</option><option value="date2">依發文日 新→舊</option><option value="upd">依最近編輯</option><option value="title">依主旨</option></select>
+      <button type="button" id="bSel" style="margin-left:auto">多選（匯出／刪除）</button><select id="sort" style="width:auto"><option value="date">預設（搜尋時依相關度）</option><option value="date2">依發文日 新→舊</option><option value="upd">依最近編輯</option><option value="title">依主旨</option></select>
     </div>
     <div id="bigbar" class="hide"></div>
     <div id="assist" class="hide"></div>
@@ -272,7 +272,7 @@ textarea{min-height:120px;resize:vertical;line-height:1.6}
 .note{font-size:13px;color:var(--mute)}
 @media(max-width:600px){.tx .gh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tx .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
-<div id="selbar" class="hide"><span id="selN"></span><div><button type="button" id="bSelAll">全選目前結果</button><button type="button" class="pri" id="bMerge">合併成一個 PDF</button><button type="button" id="bEach">個別下載</button><button type="button" id="bSelX" class="ghost">取消</button></div></div>
+<div id="selbar" class="hide"><span id="selN"></span><div><button type="button" id="bSelAll">全選目前結果</button><button type="button" class="pri" id="bMerge">合併成一個 PDF</button><button type="button" id="bEach">個別下載</button><button type="button" id="bSelDel" style="color:var(--claret)">刪除</button><button type="button" id="bSelX" class="ghost">取消</button></div></div>
 <div id="ov"></div>
 
 <script>
@@ -303,6 +303,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.6.2','2026-12-13','點分類時自動離開「待整理／找不到分類」等狀態，資料會馬上出來；多選可一次刪除'],
  ['v3.6.1','2026-12-13','資料夾編號優先對應（1.2b-1 不會再被舊的「授信規定」搶走）；新增「修復分類」：補回被清空的預設小類，沒分類的公文重新自動分類'],
  ['v3.6','2026-12-13','依你的實際資料夾調整：多層資料夾依編號（如 1.2b-1）對到既有大類；LINK／ATTCH 檔視為附件；從「日期(文號)-主旨」檔名與資料夾名讀出日期、文號、主旨，並據此判斷一份公文＋附件'],
  ['v3.5.3','2026-12-13','匯入時讀不到的檔案（多半是還沒從 iCloud 下載）會明確提醒並列出；匯入中途出錯不再卡住'],
@@ -350,16 +351,16 @@ const SAMPLE=[
 /* ---------- 本機 IndexedDB：PDF 原檔與全文只留在這台裝置 ---------- */
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('gwm',1);r.onupgradeneeded=()=>{['pdf','txt','kv'].forEach(n=>r.result.createObjectStore(n))};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  const tx=(st,m,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,m);const r=f(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
- return{get:(st,k)=>tx(st,'readonly',s=>s.get(k)),put:(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k)),del:(st,k)=>tx(st,'readwrite',s=>s.delete(k)),clear:st=>tx(st,'readwrite',s=>s.clear()),all:st=>open().then(d=>new Promise((res,rej)=>{const out=new Map();const c=d.transaction(st).objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.set(x.key,x.value);x.continue()}else res(out)};c.onerror=()=>rej(c.error)}))}})();
+ return{keys:st=>tx(st,'readonly',s=>s.getAllKeys()),get:(st,k)=>tx(st,'readonly',s=>s.get(k)),put:(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k)),del:(st,k)=>tx(st,'readwrite',s=>s.delete(k)),clear:st=>tx(st,'readwrite',s=>s.clear()),all:st=>open().then(d=>new Promise((res,rej)=>{const out=new Map();const c=d.transaction(st).objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.set(x.key,x.value);x.continue()}else res(out)};c.onerror=()=>rej(c.error)}))}})();
 let TXT=new Map(),HASPDF=new Set();
-idb.all('txt').then(m=>{TXT=m;bump();render()}).catch(()=>{});
-idb.all('pdf').then(m=>{HASPDF=new Set(m.keys());render()}).catch(()=>{});
+const txtP=idb.all('txt').then(m=>{TXT=m;bump();render()}).catch(()=>{});
+idb.keys('pdf').then(k=>{HASPDF=new Set(k||[]);render()}).catch(()=>{});
 
 /* ---------- 儲存：全部在本機（IndexedDB），不上傳任何伺服器 ---------- */
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let items=LS.get('gwm.items',[]);
 /* 主要存放在 IndexedDB（容量大）；localStorage 只當快速快取，滿了就放棄快取 */
-idb.get('kv','items').then(v=>{const arr=Array.isArray(v)?v:v&&v.items;const t=v&&v.t||0;if(Array.isArray(arr)&&(t>=(LS.get('gwm.t',0))||!items.length)){items=arr;bump();render()}}).catch(()=>{});
+idb.get('kv','items').then(v=>{const arr=Array.isArray(v)?v:v&&v.items;const t=v&&v.t||0;if(Array.isArray(arr)&&(t>=(LS.get('gwm.t',0))||!items.length)){items=arr;bump();render()}}).catch(()=>{}).finally(()=>txtP.finally(()=>setTimeout(runMig2,200)));
 const cache=()=>{if(!LS.get('gwm.since'))LS.set('gwm.since',today());const t=Date.now();idb.put('kv','items',{t,items}).catch(()=>toast('本機儲存失敗，請先做備份'));
  try{localStorage.setItem('gwm.items',JSON.stringify(items));localStorage.setItem('gwm.t',String(t))}catch(e){try{localStorage.removeItem('gwm.items');localStorage.setItem('gwm.t','0')}catch(_){}}LS.set('gwm.dirty',1)};
 const tax=()=>items.find(x=>x.id==='_tax')||DEFAULT_TAX;
@@ -371,7 +372,7 @@ const setSync=t=>$('#sync').textContent=t;
 if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 
 /* 一次性修正：舊版預設關鍵字「行員」會誤中「本行員工」 */
-setTimeout(()=>{if(!LS.get('gwm.mig2')&&docs().some(x=>x.kind==='doc'&&!x.cats.length)){repairTax(true)}LS.set('gwm.mig2',1)},1800);
+function runMig2(){if(LS.get('gwm.mig3'))return;if(!docs().length)return;if(docs().some(x=>x.kind==='doc'&&!x.cats.length))repairTax(true);LS.set('gwm.mig3',1)}
 setTimeout(()=>{if(LS.get('gwm.mig1'))return;const t=items.find(x=>x.id==='_tax');if(t){const T=clean(t);let ch=false;T.depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>{const k=(l.kw||'').split('|');if(l.id==='l_員工優惠存放款'&&k.includes('行員')){l.kw=k.map(x=>x==='行員'?'行員優惠':x).join('|');ch=true}})));if(ch)save(T,1)}LS.set('gwm.mig1',1)},1200);
 
 /* ---------- 篩選狀態 ---------- */
@@ -537,7 +538,7 @@ function render(fromRemote){
   ${it.kind==='card'&&(it.sec?.c||it.notes)?`<div class="concl">${esc((it.sec?.c||it.notes).slice(0,90))}</div>`:''}
   ${cs.length||(it.tags||[]).length?`<div class="chips">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}${(it.tags||[]).map(t=>`<span class="chip">#${esc(t)}</span>`).join('')}</div>`:''}
   ${sn?`<div class="sn">${sn}</div>`:''}</button>`})()}).join('')+(shown.length>F.lim?`<button type="button" class="more" data-more="1">再顯示 ${Math.min(80,shown.length-F.lim)} 筆（共 ${shown.length}）</button>`:'')+archBar:(archBar||'<div class="empty">沒有符合的資料</div>');
- selBar();{const c=needCare();$('#bMenu').classList.toggle('attn',c);document.querySelector('[data-act=menu]')?.classList.toggle('attn',c)}$('#bSel').textContent=selMode?'完成選取':'選取匯出';
+ selBar();{const c=needCare();$('#bMenu').classList.toggle('attn',c);document.querySelector('[data-act=menu]')?.classList.toggle('attn',c)}$('#bSel').textContent=selMode?'完成選取':'多選（匯出／刪除）';
  const an=$('#analysis');
  if(ts.length&&v.length){
   const live=VR.filter(x=>x.it.status==='有效'||x.it.status==='參考');
@@ -1115,8 +1116,8 @@ const fname=it=>((it.date?roc(it.date).replace(/\//g,'')+'_':'')+(it.title||'公
 function setSel(on){selMode=on;if(!on)SEL.clear();render()}
 function selBar(){const b=$('#selbar');b.classList.toggle('hide',!selMode);if(!selMode)return;
  const n=SEL.size,np=[...SEL].filter(id=>HASPDF.has(id)).length;
- $('#selN').textContent=n?`已選 ${n} 份`+(np<n?`（${n-np} 份這台裝置沒有 PDF，會略過）`:''):'點選要匯出的公文';
- $('#bMerge').disabled=$('#bEach').disabled=!np}
+ $('#selN').textContent=n?`已選 ${n} 份`+(np<n?`（${n-np} 份這台裝置沒有 PDF，匯出時略過）`:''):'點選公文（可匯出或刪除）';
+ $('#bMerge').disabled=$('#bEach').disabled=!np;$('#bSelDel').disabled=!n}
 async function exportSel(merge){
  const list=docs().filter(x=>SEL.has(x.id)&&HASPDF.has(x.id)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(!list.length)return;
  try{if(merge){toast('合併中…',60000);const L=await pdfLibW();const out=await L.PDFDocument.create();
@@ -1268,7 +1269,8 @@ if(canDir){$('#bAdd').onclick=()=>$('#fDir').click();$('#bAddPdf').onclick=()=>$
 $('#fIn').onchange=e=>{ingest(e.target.files);e.target.value=''};
 $('#bCard').onclick=newCard;
 $('#bConfAll').onclick=confirmAll;
-$('#bSel').onclick=()=>setSel(!selMode);$('#bSelX').onclick=()=>setSel(false);
+$('#bSel').onclick=()=>setSel(!selMode);
+$('#bSelDel').onclick=()=>{const ids=[...SEL].filter(id=>byId(id)&&!byId(id).sample);if(!ids.length)return;confirmBox(`確定刪除選取的 ${ids.length} 份？只會刪掉公文管理器裡的資料與 PDF 副本，你 iCloud／Mac 資料夾裡的原始檔不受影響。`,()=>{ids.forEach(id=>remove(id));SEL.clear();setSel(false);toast(`已刪除 ${ids.length} 份`)})};$('#bSelX').onclick=()=>setSel(false);
 $('#bSelAll').onclick=()=>{view().forEach(x=>{if(!x.it.sample&&x.it.kind==='doc')SEL.add(x.it.id)});render()};
 $('#bMerge').onclick=()=>exportSel(true);$('#bEach').onclick=()=>exportSel(false);$('#bReclass').onclick=reclassify;$('#bRepair').onclick=()=>repairTax(false);
 $('#fDir').onchange=e=>{ingest(e.target.files);e.target.value=''};
@@ -1301,9 +1303,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-dept],[dat
  else if(t.dataset.go){openItem(t.dataset.go);return}
  else if(t.dataset.unlink){const o=clean(byId(cur));o.links=o.links.filter(l=>l.id!==t.dataset.unlink);save(o);openItem(cur);return}
  else if(t.dataset.dept){F.lim=80;F.dept=t.dataset.dept;F.grp=F.leaf=null;LS.set('gwm.dept',F.dept)}
- else if(t.dataset.leaf){F.lim=80;F.leaf=F.leaf===t.dataset.leaf?null:t.dataset.leaf;F.grp=t.dataset.grp}
- else if(t.dataset.grp){F.lim=80;const same=F.grp===t.dataset.grp&&!F.leaf;F.grp=same?null:t.dataset.grp;F.leaf=null}
- else if(t.dataset.st){F.lim=80;F.st=t.dataset.st;$('#aside').classList.remove('open')}
+ else if(t.dataset.leaf){F.lim=80;F.leaf=F.leaf===t.dataset.leaf?null:t.dataset.leaf;F.grp=t.dataset.grp;if(F.st!=='all'&&F.st!=='star')F.st='all';if(F.leaf)$('#aside').classList.remove('open')}
+ else if(t.dataset.grp){F.lim=80;const same=F.grp===t.dataset.grp&&!F.leaf;F.grp=same?null:t.dataset.grp;F.leaf=null;if(F.st!=='all'&&F.st!=='star')F.st='all';if(!t.closest('#tree'))$('#aside').classList.remove('open')}
+ else if(t.dataset.st){F.lim=80;F.st=t.dataset.st;if(F.st!=='star')F.grp=F.leaf=null;$('#aside').classList.remove('open')}
  render()});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='dr')closeOv()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=[...document.querySelectorAll('.modal')].pop();if(m)m.remove();else if(cur)closeOv()}});
