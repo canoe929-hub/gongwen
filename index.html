@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.8.2">
+<meta name="version" content="v3.9">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -208,6 +208,15 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .bw{margin:0 0 16px}.bwh{display:flex;align-items:center;gap:8px;margin:0 0 10px}.bwh h3{margin:0;font-size:17px}.bwh .sp{flex:1}
 .bwd{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 8px;padding:0 2px;background:none;border:0;min-height:32px;cursor:pointer;color:var(--mute);font-size:13px;letter-spacing:.04em;text-align:left}
 .bwd b{color:var(--ink);font-size:14px}.bwd .ar{transition:transform .2s;display:inline-block}.bwd[aria-expanded=false] .ar{transform:rotate(-90deg)}.bwd .ln{flex:1;height:1px;background:var(--line)}
+.kpis{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin:0 0 18px}
+.kpi{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);min-height:104px;position:relative;overflow:hidden}
+.kpi .kl{font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:4px}.kpi .kl i{font-style:normal;margin-left:auto;font-size:18px;line-height:1;opacity:.6}
+.kpi b{font-size:34px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .ks{font-size:12px;color:var(--mute)}
+.kpi.k0{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 32%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--teal) 45%,var(--line))}.kpi.k0 b{color:var(--ink)}
+.kpi.k1 b{color:#86ab95}.kpi.k2 b{color:#c0957f}
+button.kpi{cursor:pointer;transition:transform .15s,border-color .15s}button.kpi:hover{transform:translateY(-2px)}button.kpi.k1:hover{border-color:#86ab95}button.kpi.k2:hover{border-color:#c0957f}button.kpi:active{transform:scale(.98)}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi.k0{grid-column:1/-1;min-height:auto;grid-template-columns:auto 1fr;align-items:baseline;column-gap:12px}.kpi.k0 .kl{grid-column:1/-1}.kpi.k0 .ks{align-self:center}.kpi{min-height:92px;padding:12px 14px}.kpi b{font-size:28px}}
 .bws{display:flex;align-items:baseline;gap:8px;margin:10px 2px 6px;font-size:13px;color:var(--ink)}.bws b{color:var(--teal)}
 .bdel{position:absolute;right:10px;bottom:8px;font-size:12px;font-weight:700;color:var(--claret);padding:6px 10px;border-radius:999px;border:1px solid var(--claret);background:var(--bg);opacity:1}
 .bwempty{font-size:13px;color:var(--mute);padding:12px 14px;border:1px dashed var(--line);border-radius:14px}
@@ -335,6 +344,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.9','2026-12-14','首頁最上方新增總覽：館藏公文（本月新增、規定卡數）、常用公文（近 90 天打開 2 次以上）、久未翻閱（超過 6 個月沒打開），後兩者可點入查看'],
  ['v3.8.2','2026-12-14','首頁直接刪除空分類：0 份的卡片右下角有「✕ 刪除」，「其他」區可一次刪除全部空分類'],
  ['v3.8.1','2026-12-14','拆出附件後直接打開新的那份；檔名有「114.12.3版」這類日期會自動帶入發文日'],
  ['v3.8','2026-12-14','依「授信總筆記」序號整理：部門 1.0～5.0（第二大腦編號），1.0 底下分 1.1 授信規定／1.2 公文／1.3 SOP／1.4 個人筆記；匯入資料夾時依序號自動對應部門'],
@@ -424,7 +434,7 @@ const F={dept:LS.get('gwm.dept','all'),grp:null,leaf:null,st:'all',q:'',sort:'da
 const leafMap=()=>{const m=new Map();tax().depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>m.set(l.id,{l,g,d}))));return m};
 const inbox=it=>it.kind==='doc'&&(!it.cats.length||it.auto);
 
-function view(){
+function view(){view._hot=null;view._cold=null;
  const all=docs();const src=all.length?all:SAMPLE;const lm=leafMap();
  const ts=terms();score._ar=ts.length?archSet():null;
  return src.map(it=>({it,v:ts.length?score(it,ts):1})).filter(({it,v})=>{if(!v)return false;
@@ -432,12 +442,14 @@ function view(){
   if(F.grp&&!it.cats.some(c=>lm.get(c)?.g.id===F.grp))return false;
   if(F.leaf&&!it.cats.includes(F.leaf))return false;
   if(F.st==='inbox'&&!inbox(it))return false;
+  if(F.st==='hot'&&!(view._hot||(view._hot=hotMap())).has(it.id))return false;
+  if(F.st==='cold'&&!(view._cold||(view._cold=new Set(idleDocs().map(x=>x.id)))).has(it.id))return false;
   if(F.st==='card'&&it.kind!=='card')return false;
   if(F.st==='star'&&!it.star)return false;
   if(F.st==='stale'&&!stale(it).length)return false;
   if(F.st==='uncat'&&!(it.kind==='doc'&&!it.cats.length))return false;
   if(STATUS.includes(F.st)&&it.status!==F.st)return false;
-  return true}).sort((a,b)=>F.sort==='title'?a.it.title.localeCompare(b.it.title,'zh-Hant'):F.sort==='upd'?(b.it.updated||0)-(a.it.updated||0):ts.length&&F.sort!=='date2'?b.v-a.v:(b.it.date||'').localeCompare(a.it.date||''))
+  return true}).sort((a,b)=>F.st==='hot'?((view._hot||hotMap()).get(b.it.id)||0)-((view._hot||hotMap()).get(a.it.id)||0):F.sort==='title'?a.it.title.localeCompare(b.it.title,'zh-Hant'):F.sort==='upd'?(b.it.updated||0)-(a.it.updated||0):ts.length&&F.sort!=='date2'?b.v-a.v:(b.it.date||'').localeCompare(a.it.date||''))
 }
 
 /* ---------- 規定卡：固定欄位、依據過期偵測 ---------- */
@@ -544,16 +556,26 @@ function render(fromRemote){
    return `<button type="button" class="g" data-grp="${esc(g.id)}" aria-pressed="${F.grp===g.id&&!F.leaf}">${esc(g.code)} ${esc(g.name)}<small>${gc}</small></button>`+
    (F.grp===g.id?g.leaves.map(l=>{const n=cnt(x=>x.cats.includes(l.id));return `<button type="button" class="l" data-leaf="${esc(l.id)}" data-grp="${esc(g.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small class="${n>BIG_N()?'bigc':''}">${n}</small></button>`}).join(''):'')}).join('')).join('');
  const VR=view();const v=VR.map(x=>x.it);const ts=terms();
- {const bw=$('#browse');const show=all.length&&!ts.length&&F.st==='all'&&!selMode;
+ {const bw=$('#browse');const show=all.length&&!ts.length&&['all','hot','cold'].includes(F.st)&&!selMode;
   if(!show){bw.innerHTML='';bw.className=''}else{const off=LS.get('gwm.bwOff');const dOff=LS.get('gwm.bwDept',{});const LC=leafCounts();bw.className='bw';
    const PAL=['#7f9cb3','#a08fb8','#86ab95','#c0957f','#a9a274','#7fa9b0','#b58aa0','#94a3c4','#9fae7f','#b9a07a'];
    const ac=new Map();T.depts.forEach((d,di)=>d.groups.forEach((g,gi)=>ac.set(g.id,PAL[(gi+di*3)%PAL.length])));
    const inG=g=>all.filter(x=>x.kind==='doc'&&x.cats.some(c=>lm.get(c)?.g.id===g.id));
    const RECENT=new Date(Date.now()-90*864e5).toISOString().slice(0,10);
-   if(off&&!F.grp){bw.innerHTML=`<div class="bwh"><button type="button" data-btog="1">▸ 依分類瀏覽</button></div>`}
+   const D0=all.filter(x=>x.kind==='doc');const HM=hotMap();const nHot=D0.filter(x=>HM.has(x.id)).length;const nCold=idleDocs().length;const IM=IDLE_M();
+   const mStart=new Date();mStart.setDate(1);mStart.setHours(0,0,0,0);const nNew=D0.filter(x=>(x.created||0)>=+mStart).length;const nCard=all.filter(x=>x.kind==='card').length;
+   const stats=`<div class="kpis">
+    <div class="kpi k0"><span class="kl">館藏公文</span><b>${D0.length}</b><span class="ks">${nNew?`本月新增 ${nNew} 份`:'本月尚無新增'}${nCard?`・規定卡 ${nCard} 張`:''}</span></div>
+    <button type="button" class="kpi k1" data-st="hot"><span class="kl">常用公文 <i>›</i></span><b>${nHot}</b><span class="ks">${nHot?`近 ${HOT_DAYS} 天打開 ${HOT_MIN} 次以上`:'打開公文時會自動累積'}</span></button>
+    <button type="button" class="kpi k2" data-st="cold"><span class="kl">久未翻閱 <i>›</i></span><b>${nCold}</b><span class="ks">${IM?`超過 ${IM} 個月沒打開`:'提醒已關閉'}</span></button></div>`;
+   if(F.st==='hot'||F.st==='cold'){const hot=F.st==='hot';bw.className='bw';
+    bw.innerHTML=`<div class="crumb" style="margin-bottom:6px"><button type="button" data-st="all">‹ 首頁</button><span class="note">›</span><b>${hot?'常用公文':'久未翻閱'}</b></div>
+     <div class="gsum">${hot?`近 ${HOT_DAYS} 天在這台裝置打開 ${HOT_MIN} 次以上的公文，依次數排序。常用的可以按 ☆ 標成「與我有關」，或整理成規定卡。`:`超過 ${IM} 個月沒在這台裝置打開過的公文（★ 與我有關、規定卡的依據公文不列入）。`}</div>
+     ${!hot&&nCold?`<button type="button" id="goIdle" style="margin-bottom:10px">逐份檢視：保留或刪除</button>`:''}`}
+   else if(off&&!F.grp){bw.innerHTML=stats+`<div class="bwh"><button type="button" data-btog="1">▸ 依分類瀏覽</button></div>`}
    else if(!F.grp){
     const rec=all.filter(x=>x.kind==='doc').slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,8);
-    bw.innerHTML=`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`+
+    bw.innerHTML=stats+`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`+
     (rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span></div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
     depts.map(d=>{const open=!dOff[d.id];const dn=cnt(x=>x.cats.some(c=>lm.get(c)?.d?.id===d.id));
      const SEC={'1.0':'檢索','1.1':'授信規定','1.2':'公文','1.3':'SOP與案例教材','1.4':'個人筆記與工具'};const secOf=g=>{const m=(g.code||'').match(/^(\d+\.\d+)/);return m?m[1]:''};const secs=[...new Set(d.groups.map(secOf))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b,'en',{numeric:true}));const multi=secs.filter(Boolean).length>1;
@@ -570,7 +592,7 @@ function render(fromRemote){
       <div class="gsum">${L.length} 份公文${cards?`・${cards} 張規定卡`:''}${last?`・最新 ${esc(roc(last.date))}`:''}${G.q?`・${esc(G.q)}`:''}</div>
       <div class="bwl"><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${L.length}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div></div>`;
      const sel=bw.querySelector('.bwl [aria-pressed=true]');if(sel&&sel.scrollIntoView&&!sel.dataset.gall)requestAnimationFrame(()=>sel.scrollIntoView({block:'nearest',inline:'center'}))}}}}
- const ttl=F.leaf?lm.get(F.leaf)?.l.name:F.grp?(()=>{for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)return g.code+' '+g.name})():({all:'全部',inbox:'待整理',uncat:'找不到分類',card:'規定卡',stale:'規定卡待更新',star:'★ 與我有關'}[F.st]||F.st);
+ const ttl=F.leaf?lm.get(F.leaf)?.l.name:F.grp?(()=>{for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)return g.code+' '+g.name})():({all:'全部',hot:'常用公文',cold:'久未翻閱',inbox:'待整理',uncat:'找不到分類',card:'規定卡',stale:'規定卡待更新',star:'★ 與我有關'}[F.st]||F.st);
  $('#lt').textContent=ttl||'全部';
  $('#inboxTools').classList.toggle('hide',!(F.st==='inbox'&&all.length));
  {const as=$('#assist');const C=all.length&&(F.st==='inbox'||F.st==='uncat')?clusters():null;
@@ -587,7 +609,7 @@ function render(fromRemote){
  else if(all.length&&(()=>{const a=LS.get('gwm.idleAsk',0);return Date.now()-a>30*864e5&&idleDocs().length>0})()){bn.classList.remove('hide');bn.innerHTML=`有 <b>${idleDocs().length}</b> 份公文超過 ${IDLE_M()} 個月沒打開過，要檢視是否刪除嗎？ <a href="#" id="goIdle" style="color:inherit;font-weight:700">檢視 →</a> <a href="#" id="idleLater" style="color:inherit;margin-left:8px">下個月再說</a>`}
  else if(cnt(x=>stale(x).length)&&F.st!=='stale'){bn.classList.remove('hide');bn.innerHTML=`有 <b>${cnt(x=>stale(x).length)}</b> 張規定卡的依據公文已被新版取代。<a href="#" id="goStale" style="color:inherit;font-weight:700">去更新 →</a>`}
  else bn.classList.add('hide');
- const AR=archSet();const archHidden=(!ts.length&&!F.arch)?v.filter(x=>AR.has(x.id)).length:0;
+ const AR=archSet();const archHidden=(!ts.length&&!F.arch&&F.st!=='hot'&&F.st!=='cold')?v.filter(x=>AR.has(x.id)).length:0;
  const shown=archHidden?v.filter(x=>!AR.has(x.id)):v;F.lim=F.lim||80;
  $('#lc').textContent=shown.length+' 筆'+(archHidden?`（另有 ${archHidden} 份已歸檔）`:'');
  {const LC=leafCounts();const bb=$('#bigbar');const big=F.leaf&&(LC.get(F.leaf)||0)>BIG_N();
@@ -595,7 +617,7 @@ function render(fromRemote){
   if(big){bb.classList.remove('hide');bb.innerHTML=`<span>「${esc(lm.get(F.leaf).l.name)}」有 <b>${LC.get(F.leaf)}</b> 份，超過 ${BIG_N()} 份不好找。</span><button type="button" class="pri" data-split="${esc(F.leaf)}">細分助手</button>`}
   else if(bigs.length&&!F.leaf&&!ts.length){bb.classList.remove('hide');bb.innerHTML=`<span>有 ${bigs.length} 個分類超過 ${BIG_N()} 份：${bigs.slice(0,3).map(([c,n])=>`<a href="#" data-goleaf="${esc(c)}" style="color:inherit;font-weight:700">${esc(lm.get(c).l.name)}（${n}）</a>`).join('、')}</span>`}
   else bb.classList.add('hide')}
- const grouped=!ts.length&&(F.sort==='date'||F.sort==='date2');let lastY=null;
+ const grouped=!ts.length&&F.st!=='hot'&&(F.sort==='date'||F.sort==='date2');let lastY=null;
  const yearHdr=it=>{if(!grouped)return'';const y=it.date?(+it.date.slice(0,4)-1911)+' 年':'未填日期';if(y===lastY)return'';lastY=y;const n=shown.filter(x=>(x.date?(+x.date.slice(0,4)-1911)+' 年':'未填日期')===y).length;return `<div class="yh">${y}<small>${n} 份</small></div>`};
  const archBar=archHidden?`<button type="button" class="archbar" data-arch="1">另有 <b>${archHidden}</b> 份超過 ${ARCH_Y()} 年的公文已歸檔 · 顯示</button>`:(F.arch&&!ts.length&&AR.size?`<button type="button" class="archbar" data-arch="0">收起歸檔公文</button>`:'');
  $('#list').innerHTML=shown.length?shown.slice(0,F.lim).map(it=>{const yh=yearHdr(it);return yh+(()=>{
@@ -1213,7 +1235,11 @@ const GUIDE=[
 
 /* ---------- 久未開啟提醒：記錄每份公文最後打開時間（只存在這台裝置） ---------- */
 const IDLE_M=()=>LS.get('gwm.idleMonths',6);
-function markOpen(id){const m=LS.get('gwm.open',{});m[id]=Date.now();LS.set('gwm.open',m)}
+function markOpen(id){const now=Date.now();const m=LS.get('gwm.open',{});m[id]=now;LS.set('gwm.open',m);
+ const g=LS.get('gwm.openLog',{});const a=g[id]||[];if(!a.length||now-a[a.length-1]>10*60e3){a.push(now);g[id]=a.slice(-20);try{LS.set('gwm.openLog',g)}catch(e){}}}
+/* 常用公文：近 90 天打開 2 次以上，依次數排序 */
+const HOT_DAYS=90,HOT_MIN=2;
+function hotMap(){const cut=Date.now()-HOT_DAYS*864e5;const g=LS.get('gwm.openLog',{});const m=new Map();for(const[id,a]of Object.entries(g)){const n=(a||[]).filter(t=>t>cut).length;if(n>=HOT_MIN)m.set(id,n)}return m}
 function idleDocs(){const mo=IDLE_M();if(!mo)return[];const cut=Date.now()-mo*30.4*864e5;const op=LS.get('gwm.open',{}),kp=LS.get('gwm.keepIdle',{});
  const basis=new Set(docs().filter(x=>x.kind==='card').flatMap(x=>(x.links||[]).filter(l=>l.rel==='依據').map(l=>l.id)));
  return docs().filter(x=>x.kind==='doc'&&!x.star&&!basis.has(x.id)&&(kp[x.id]||0)<Date.now()&&(op[x.id]||x.created||0)<cut).sort((a,b)=>(op[a.id]||a.created||0)-(op[b.id]||b.created||0))}
