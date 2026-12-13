@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="v2.1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="version" content="v2.5">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -10,13 +11,11 @@
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 <meta name="apple-mobile-web-app-title" content="公文管理器">
 <meta name="theme-color" content="#d3dde3">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#d3dde3,#1a2228);--card:light-dark(#eef2f4,#243038);--ink:light-dark(#1f2a33,#e8eef1);--mute:light-dark(#5b6b76,#9fb0bb);--line:light-dark(#b7c6cf,#34424c);--teal:light-dark(#4e6e81,#9bbccd);--claret:light-dark(#9a4f5c,#e3a0aa);--tealbg:light-dark(#c2d3dd,#2c4250);--clbg:light-dark(#ecd9db,#4a2c33)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--card);border:1px solid var(--line);font-weight:600}
 button.pri{background:var(--teal);color:light-dark(#fff,#0b1d1e);border-color:transparent}
@@ -153,6 +152,23 @@ mark{background:light-dark(#e8d9a8,#6b5a2a);color:inherit;border-radius:3px;padd
 .kp .kpr{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
 .kp .kpr button{min-height:36px;min-width:40px;padding:0;font-size:18px;color:var(--teal);flex:none}
 .kt{display:inline-block;font-size:12px;padding:0 7px;margin-right:6px;border-radius:6px;background:var(--tealbg);color:var(--teal);vertical-align:1px}
+.meter{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 10px}
+.meter .bar{height:10px;border-radius:99px;background:var(--line);margin:6px 0;overflow:hidden}.meter .bar i{display:block;height:100%;background:var(--teal)}
+.snav{display:flex;gap:6px;position:sticky;top:34px;background:var(--bg);z-index:2;padding:6px 0 10px;margin-bottom:6px}
+.snav button{flex:none;min-height:36px;border-radius:999px;font-size:14px}
+.sh{font-size:20px;margin:18px 0 8px;scroll-margin-top:110px}.sect{scroll-margin-top:110px}#sVer{scroll-margin-top:110px}
+.sbar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line);margin:8px 0}.sbar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mtx{flex:1;display:grid}.mtx b{font-size:15px}
+.mi{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.mi.ok{background:var(--tealbg);color:var(--teal)}.mi.warn{background:var(--clbg);color:var(--claret)}
+.mrow button{flex:none;min-height:40px}
+.tog{width:56px;padding:0;border-radius:999px;position:relative;background:var(--line)}.tog i{position:absolute;top:5px;left:5px;width:28px;height:28px;border-radius:50%;background:var(--card);transition:left .2s}
+.tog.on{background:var(--teal)}.tog.on i{left:23px}
+.bigrow{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font-weight:400;margin-top:6px;min-height:44px}
+.attn{position:relative}.attn::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--claret)}
+.gd ol{margin:4px 0 8px;padding-left:22px;line-height:1.7}.gd li{margin-bottom:4px}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
 </style>
   <section>
@@ -229,7 +245,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const roc=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return (y-1911)+'/'+m+'/'+dd};
+const roc=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return'';const [y,m,dd]=d.split('-');return (y-1911)+'/'+m+'/'+dd};
 
 /* ---------- 預設分類（放款科）。部門/大類/小類皆可在「設定」擴充 ---------- */
 const L=(name,kw)=>({id:'l_'+name,name,kw:kw||name});
@@ -251,6 +267,10 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v2.5','2026-12-13','資安強化：移除外部字型（完全不連外）、GitHub 版加入連線封鎖政策、匯入資料消毒；新增上手指南'],
+ ['v2.4','2026-12-13','空間與維護面板：空間分類、維護清單、清理上一版／孤立檔案、可選擇換檔不留舊版；需維護時設定按鈕亮紅點'],
+ ['v2.3','2026-12-13','手機為主的同步：同步包只傳變更、完整備份自動分段（約 80 MB／份）、可多檔匯入、刪除也會同步'],
+ ['v2.2','2026-12-13','資料主要改存 IndexedDB（大量公文不會塞爆 localStorage）；設定頁顯示已用空間'],
  ['v2.1','2026-12-12','空白規定卡關閉時自動捨棄，並清除先前誤建的空卡'],
  ['v2.0','2026-12-12','重點提示：自動整理說明各點與關鍵句（含附件），一鍵加入筆記；建立規定卡時依筆記標記自動帶入各欄'],
  ['v1.9','2026-12-12','檢視時主文與附件連續閱讀，上方分頁跳轉；搜尋命中附件會直接跳到該附件'],
@@ -287,13 +307,15 @@ idb.all('pdf').then(m=>{HASPDF=new Set(m.keys());render()}).catch(()=>{});
 /* ---------- 儲存：全部在本機（IndexedDB），不上傳任何伺服器 ---------- */
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let items=LS.get('gwm.items',[]);
-idb.get('kv','items').then(v=>{if(Array.isArray(v)&&v.length>=items.length){items=v;render()}}).catch(()=>{});
-const cache=()=>{if(!LS.get('gwm.since'))LS.set('gwm.since',today());LS.set('gwm.items',items);idb.put('kv','items',items).catch(()=>{});LS.set('gwm.dirty',1)};
+/* 主要存放在 IndexedDB（容量大）；localStorage 只當快速快取，滿了就放棄快取 */
+idb.get('kv','items').then(v=>{const arr=Array.isArray(v)?v:v&&v.items;const t=v&&v.t||0;if(Array.isArray(arr)&&(t>=(LS.get('gwm.t',0))||!items.length)){items=arr;bump();render()}}).catch(()=>{});
+const cache=()=>{if(!LS.get('gwm.since'))LS.set('gwm.since',today());const t=Date.now();idb.put('kv','items',{t,items}).catch(()=>toast('本機儲存失敗，請先做備份'));
+ try{localStorage.setItem('gwm.items',JSON.stringify(items));localStorage.setItem('gwm.t',String(t))}catch(e){try{localStorage.removeItem('gwm.items');localStorage.setItem('gwm.t','0')}catch(_){}}LS.set('gwm.dirty',1)};
 const tax=()=>items.find(x=>x.id==='_tax')||DEFAULT_TAX;
 const docs=()=>items.filter(x=>x.kind!=='tax');
 const clean=o=>JSON.parse(JSON.stringify(o));
 function save(it,quiet){bump();it.updated=Date.now();const i=items.findIndex(x=>x.id===it.id);if(i<0)items.push(it);else items[i]=it;cache();if(!quiet)render()}
-function remove(id){bump();const _ak=(byId(id)?.atts||[]).map(a=>a.key);items=items.filter(x=>x.id!==id);_ak.forEach(k=>{idb.del('pdf',k).catch(()=>{});idb.del('txt',k).catch(()=>{});TXT.delete(k)});cache();idb.del('pdf',id).catch(()=>{});idb.del('pdf',id+'#prev').catch(()=>{});idb.del('txt',id).catch(()=>{});TXT.delete(id);HASPDF.delete(id);render()}
+function remove(id){bump();try{const tb=LS.get('gwm.tomb',[]);tb.push({id,t:Date.now()});LS.set('gwm.tomb',tb.slice(-3000))}catch(e){}const _ak=(byId(id)?.atts||[]).map(a=>a.key);items=items.filter(x=>x.id!==id);_ak.forEach(k=>{idb.del('pdf',k).catch(()=>{});idb.del('txt',k).catch(()=>{});TXT.delete(k)});cache();idb.del('pdf',id).catch(()=>{});idb.del('pdf',id+'#prev').catch(()=>{});idb.del('txt',id).catch(()=>{});TXT.delete(id);HASPDF.delete(id);render()}
 const setSync=t=>$('#sync').textContent=t;
 if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 
@@ -402,7 +424,7 @@ function render(fromRemote){
   ${it.kind==='card'&&(it.sec?.c||it.notes)?`<div class="concl">${esc((it.sec?.c||it.notes).slice(0,90))}</div>`:''}
   ${cs.length||(it.tags||[]).length?`<div class="chips">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}${(it.tags||[]).map(t=>`<span class="chip">#${esc(t)}</span>`).join('')}</div>`:''}
   ${sn?`<div class="sn">${sn}</div>`:''}</button>`}).join(''):'<div class="empty">沒有符合的資料</div>';
- selBar();$('#bSel').textContent=selMode?'完成選取':'選取匯出';
+ selBar();{const c=needCare();$('#bMenu').classList.toggle('attn',c);document.querySelector('[data-act=menu]')?.classList.toggle('attn',c)}$('#bSel').textContent=selMode?'完成選取':'選取匯出';
  const an=$('#analysis');
  if(ts.length&&v.length){
   const live=VR.filter(x=>x.it.status==='有效'||x.it.status==='參考');
@@ -587,8 +609,8 @@ async function readPdf(f){const buf=await f.arrayBuffer();let text='',pages=0;
  return{buf,text,pages}}
 async function storePdf(id,r){try{await idb.put('pdf',id,new Blob([r.buf],{type:'application/pdf'}));HASPDF.add(id);await idb.put('txt',id,r.text);TXT.set(id,r.text);bump()}catch(e){toast('此瀏覽器無法在本機保存 PDF')}}
 /* 同一份公文（同文號或手動重新附檔）：換成新檔案，舊檔保留一版可還原；分類、筆記、連結都不動 */
-async function replaceFile(id,f,r){try{const old=await idb.get('pdf',id);if(old)await idb.put('pdf',id+'#prev',old)}catch(e){}
- await storePdf(id,r);const o=clean(byId(id));if(o.file)o.prevFile=o.file;o.file={name:f.name,size:f.size,pages:r.pages,replaced:Date.now()};save(o,1)}
+async function replaceFile(id,f,r){try{if(LS.get('gwm.noPrev',false)){await idb.del('pdf',id+'#prev');HASPDF.delete(id+'#prev')}else{const old=await idb.get('pdf',id);if(old){await idb.put('pdf',id+'#prev',old);HASPDF.add(id+'#prev')}}}catch(e){}
+ await storePdf(id,r);const o=clean(byId(id));if(o.file&&!LS.get('gwm.noPrev',false))o.prevFile=o.file;else delete o.prevFile;o.file={name:f.name,size:f.size,pages:r.pages,replaced:Date.now()};save(o,1)}
 async function attach(id,f){await replaceFile(id,f,await readPdf(f));render()}
 async function restorePrev(id){try{const prev=await idb.get('pdf',id+'#prev');if(!prev){toast('找不到上一版檔案');return}const cur=await idb.get('pdf',id);await idb.put('pdf',id,prev);if(cur)await idb.put('pdf',id+'#prev',cur);
  const o=clean(byId(id));[o.file,o.prevFile]=[o.prevFile,o.file];save(o);toast('已切換回上一版檔案');openItem(id)}catch(e){toast('還原失敗')}}
@@ -643,7 +665,7 @@ const attKeys=it=>(it.atts||[]).map(a=>a.key);
 const fullText=it=>[TXT.get(it.id)||'',...attKeys(it).map(k=>TXT.get(k)||'')].join('\n');
 async function addAtt(id,f,r){const o=clean(byId(id));o.atts=o.atts||[];const key=id+'#a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
  try{await idb.put('pdf',key,new Blob([r.buf||await f.arrayBuffer()],{type:'application/pdf'}));HASPDF.add(key);await idb.put('txt',key,r.text||'');TXT.set(key,r.text||'')}catch(e){}
- o.atts.push({key,name:f.name,size:f.size,pages:r.pages||0});save(o,1);bump()}
+ o.atts.push({key,name:f.name,size:f.size,pages:r.pages||0,t:Date.now()});save(o,1);bump()}
 let busy=false;
 async function ingest(files){
  if(busy){toast('上一批還在處理中');return}
@@ -715,8 +737,11 @@ const viewPdf=(id)=>viewDoc(id);
 function settings(){
  const T=clean(tax());const box=document.createElement('div');box.className='modal';document.body.append(box);
  const draw=()=>{box.innerHTML=`<div class="tx"><div class="dh" style="top:-18px"><strong>設定</strong><button type="button" class="pri" data-x>關閉</button></div>
- <div class="note" style="margin-bottom:14px">目前版本 <b style="color:var(--ink)">${VER}</b>（${CHANGELOG[0][1]}）<details style="margin-top:6px"><summary style="cursor:pointer;min-height:36px;display:flex;align-items:center">版本紀錄</summary>${CHANGELOG.map(([v,d,t])=>`<div style="padding:4px 0;border-top:1px solid var(--line)"><b style="color:var(--ink)">${v}</b> · ${d}<br>${t}</div>`).join('')}</details></div>
- <h3 style="font-size:20px;margin:6px 0">分類架構</h3><p class="note">部門 → 大類 → 小類。關鍵字用「|」分隔，匯入 PDF 時命中就自動建議該小類。改名不影響已分類的公文。</p>
+ <div class="snav scroll"><button type="button" data-sj="sGuide">上手指南</button><button type="button" data-sj="sMaint">空間與維護</button><button type="button" data-sj="sBk">備份與同步</button><button type="button" data-sj="sTax">分類架構</button><button type="button" data-sj="sVer">版本</button></div>
+ <section id="sGuide" class="sect"><h3 class="sh">上手指南</h3>${GUIDE.map((g,i)=>`<details class="edit gd" ${i===0&&!docs().length?'open':''}><summary>${g[0]}</summary><ol>${g[1].map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join('')}</section>
+ <section id="sMaint" class="sect"><h3 class="sh">空間與維護</h3><div id="mt"><div class="note">計算中…</div></div></section>
+ <div class="note" id="sVer" style="margin-bottom:14px">目前版本 <b style="color:var(--ink)">${VER}</b>（${CHANGELOG[0][1]}）<details style="margin-top:6px"><summary style="cursor:pointer;min-height:36px;display:flex;align-items:center">版本紀錄</summary>${CHANGELOG.map(([v,d,t])=>`<div style="padding:4px 0;border-top:1px solid var(--line)"><b style="color:var(--ink)">${v}</b> · ${d}<br>${t}</div>`).join('')}</details></div>
+ <h3 id="sTax" class="sh">分類架構</h3><p class="note">部門 → 大類 → 小類。關鍵字用「|」分隔，匯入 PDF 時命中就自動建議該小類。改名不影響已分類的公文。</p>
  ${T.depts.map((d,di)=>`<details ${di===0?'open':''}><summary>${esc(d.name)}（${d.groups.length} 大類）</summary>
   <div class="r"><input data-dn="${di}" value="${esc(d.name)}" aria-label="部門名稱"><span></span><button type="button" data-ddel="${di}">刪除部門</button></div>
   ${d.groups.map((g,gi)=>`<div style="border-top:1px solid var(--line);padding-top:6px"><div class="gh"><input data-gc="${di}.${gi}" value="${esc(g.code)}" aria-label="編號" placeholder="編號"><input data-gn="${di}.${gi}" value="${esc(g.name)}" aria-label="大類名稱"><input data-gq="${di}.${gi}" value="${esc(g.q)}" placeholder="快速問題（選填）" aria-label="快速問題"><button type="button" data-gdel="${di}.${gi}">刪</button></div>
@@ -724,10 +749,16 @@ function settings(){
    <button type="button" data-ladd="${di}.${gi}" style="margin-bottom:8px">＋ 小類</button></div>`).join('')}
   <button type="button" data-gadd="${di}" style="margin:8px 0 12px">＋ 大類</button></details>`).join('')}
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 24px"><button type="button" id="tAddD">＋ 新增部門（如存匯、外匯）</button><button type="button" class="pri" id="tSave">儲存分類</button></div>
- <h3 style="font-size:20px;margin:6px 0">備份與還原</h3><p class="note">所有資料只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會消失，請定期備份。換電腦或手機時，用「匯入備份」還原。${LS.get('gwm.lastBk')?'上次備份：'+esc(LS.get('gwm.lastBk')):'尚未備份過'}</p>
- <div style="display:grid;gap:8px;margin-bottom:8px"><button type="button" class="pri" id="bFull">完整備份（資料＋全部 PDF，一個 JSON 檔）</button><button type="button" id="bExp">資料備份（不含 PDF，檔案小，適合常備份）</button><button type="button" id="bImp">匯入備份 JSON（合併，較新的版本為準）</button></div>
- <input type="file" id="fImp" accept=".json,application/json" class="hide"><p class="note" id="bkMsg"></p></div>`};
+ <h3 id="sBk" class="sh">備份與同步</h3><p class="note">所有資料只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會消失，請定期備份。換電腦或手機時，用「匯入備份」還原。${LS.get('gwm.lastBk')?'上次備份：'+esc(LS.get('gwm.lastBk')):'尚未備份過'}</p>
+  ${(()=>{const ls=LS.get('gwm.lastSync',0);const imp=LS.get('gwm.imp',{});const n=items.filter(x=>(x.updated||0)>ls&&imp[x.id]!==x.updated).length;return `<div style="display:grid;gap:8px;margin-bottom:8px">
+  <button type="button" class="pri" id="bSync">同步包：上次同步後的變更（${n} 筆）<br><small style="font-weight:400">Mac ↔ iPhone 日常傳遞用，含新增的 PDF</small></button>
+  <button type="button" id="bFull">完整備份（全部資料＋PDF，自動切成每份約 80 MB）</button>
+  <button type="button" id="bExp">資料備份（不含 PDF，檔案小）</button>
+  <button type="button" id="bImp">匯入備份／同步包（可一次選多個檔案）</button></div>
+  <p class="note">${ls?'上次產生同步包：'+new Date(ls).toLocaleString('zh-TW'):'尚未產生過同步包；第一次搬到手機請用「完整備份」'}</p>`})()}
+ <input type="file" id="fImp" accept=".json,application/json" multiple class="hide"><p class="note" id="bkMsg"></p></div>`;fillMaint(box)};
  draw();
+
  const at=s=>s.split('.').map(Number);
  box.oninput=e=>{const t=e.target,ds=t.dataset;
   if(ds.dn)T.depts[+ds.dn].name=t.value;
@@ -737,6 +768,17 @@ function settings(){
   else if(ds.ln){const[a,b,c]=at(ds.ln);T.depts[a].groups[b].leaves[c].name=t.value}
   else if(ds.lk){const[a,b,c]=at(ds.lk);T.depts[a].groups[b].leaves[c].kw=t.value}};
  box.onclick=async e=>{const b=e.target.closest('button');if(e.target===box||(b&&'x' in b.dataset)){box.remove();return}
+  if(b&&b.dataset.sj){box.querySelector('#'+b.dataset.sj).scrollIntoView({block:'start',behavior:'smooth'});return}
+  if(b&&b.dataset.mt){const a=b.dataset.mt;
+   if(a==='prev'||a==='orph'){const ks=box._mt[a];b.disabled=true;b.textContent='清理中…';for(const k of ks){await idb.del('pdf',k).catch(()=>{});await idb.del('txt',k).catch(()=>{});HASPDF.delete(k);TXT.delete(k)}
+    if(a==='prev')items.filter(x=>x.prevFile).forEach(x=>{const o=clean(x);delete o.prevFile;save(o,1)});toast(`已清理 ${ks.length} 個檔案`);render();fillMaint(box)}
+   else if(a==='noprev'){LS.set('gwm.noPrev',!LS.get('gwm.noPrev',false));fillMaint(box)}
+   else if(a==='old'){F.st='已被取代';F.grp=F.leaf=null;F.dept='all';box.remove();render()}
+   else if(a==='icloud'){LS.set('gwm.icloudClean',today());fillMaint(box);toast('已記錄清理日期')}
+   else if(a==='bk'){box.querySelector('#bFull').click()}
+   else if(a==='sync'){box.querySelector('#bSync').click()}
+   else if(a.startsWith('open:')){box.remove();openItem(a.slice(5))}
+   return}
   if(!b)return;const ds=b.dataset;
   if(ds.ddel){if(T.depts.length>1){T.depts.splice(+ds.ddel,1);draw()}else toast('至少保留一個部門')}
   else if(ds.gdel){const[a,c]=at(ds.gdel);T.depts[a].groups.splice(c,1);draw()}
@@ -745,17 +787,13 @@ function settings(){
   else if(ds.gadd){T.depts[+ds.gadd].groups.push({id:nid('g'),code:'',name:'新大類',q:'',leaves:[]});draw()}
   else if(b.id==='tAddD'){T.depts.push({id:nid('dp'),name:'新部門',groups:[{id:nid('g'),code:'',name:'新大類',q:'',leaves:[{id:nid('l'),name:'新小類',kw:''}]}]});draw();box.querySelectorAll('details').forEach((x,i,a)=>x.open=i===a.length-1)}
   else if(b.id==='tSave'){T.id='_tax';T.kind='tax';save(clean(T));toast('分類已儲存');box.remove()}
-  else if(b.id==='bExp'||b.id==='bFull'){const full=b.id==='bFull';const m=$('#bkMsg');m.textContent='準備中…';
-   try{const out={app:'gwm',v:1,appVer:VER,type:full?'full':'data',exported:new Date().toString(),items};
-    if(full){out.files={};const pdfs=await idb.all('pdf');let i=0;for(const[k,blob]of pdfs){m.textContent=`打包 PDF ${++i}/${pdfs.size}`;out.files[k]={pdf:await b64(blob),txt:TXT.get(k)||''}}}
-    const ok=await download(`公文管理器_${full?'完整':'資料'}備份_${today()}.json`,JSON.stringify(out));
-    if(ok){LS.set('gwm.lastBk',today()+(full?'（完整）':'（資料）'));LS.set('gwm.dirty',0);m.textContent='已下載備份檔';render()}else m.textContent='這個檢視無法下載檔案'}catch(err){m.textContent='備份失敗：'+(err?.message||'下載被取消')}}
+  else if(['bExp','bFull','bSync'].includes(b.id)){const mode={bExp:'data',bFull:'full',bSync:'sync'}[b.id];const m=$('#bkMsg');m.textContent='準備中…';
+   try{const r=await exportPack(mode,t=>m.textContent=t);if(r===false){m.textContent='這個檢視無法下載檔案';return}
+    m.textContent=`已下載 ${r.parts} 個檔案（${r.items} 筆資料、${r.files} 個 PDF）`+(r.parts>1?'。還原時請把這幾個檔案一起選取匯入。':'');render()}catch(err){m.textContent='備份失敗：'+(err?.message||'下載被取消')}}
   else if(b.id==='bImp')$('#fImp').click()};
- box.onchange=async e=>{if(e.target.id!=='fImp')return;const m=$('#bkMsg');m.textContent='讀取中…';
-  try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='gwm')throw 0;let n=0,f=0;
-   (j.items||[]).forEach(r=>{const l=items.find(x=>x.id===r.id);if(!l||(r.updated||0)>(l.updated||0)){const i=items.findIndex(x=>x.id===r.id);if(i<0)items.push(r);else items[i]=r;n++}});cache();
-   for(const[k,v]of Object.entries(j.files||{})){if(!HASPDF.has(k)&&v.pdf){await idb.put('pdf',k,unb64(v.pdf));HASPDF.add(k);f++}if(v.txt&&!TXT.has(k)){await idb.put('txt',k,v.txt);TXT.set(k,v.txt)}}
-   render();m.textContent=`已匯入／更新 ${n} 筆資料`+(f?`、${f} 份 PDF`:'')}catch(err){m.textContent='檔案格式不正確'}e.target.value=''};
+ box.onchange=async e=>{if(e.target.id!=='fImp')return;const m=$('#bkMsg');const fs=[...e.target.files];let n=0,f=0,d=0,bad=0;
+  for(let i=0;i<fs.length;i++){m.textContent=`匯入中 ${i+1}/${fs.length}：${fs[i].name}`;try{const r=await importPack(await fs[i].text());n+=r.n;f+=r.f;d+=r.d}catch(err){bad++}}
+  render();m.textContent=`已匯入／更新 ${n} 筆資料`+(f?`、${f} 個 PDF`:'')+(d?`、同步刪除 ${d} 筆`:'')+(bad?`；${bad} 個檔案格式不正確`:'');e.target.value=''};
 }
 
 /* ---------- 指定匯出 PDF：勾選 → 合併成一份或個別下載 ---------- */
@@ -775,6 +813,87 @@ async function exportSel(merge){
    const ok=await download(`公文匯出_${today()}_${list.length}份.pdf`,bytes,'application/pdf');toast(ok?`已匯出合併 PDF（${list.length} 份，依發文日排序，附件接在各公文後面）`:'這個檢視無法下載')}
   else{let k=0;for(const it of list){toast(`下載 ${++k}/${list.length}`,60000);const blob=await idb.get('pdf',it.id);if(!await download(it.file?.name||fname(it),blob,'application/pdf')){toast('這個檢視無法下載');return}await new Promise(r=>setTimeout(r,400));for(const a of it.atts||[]){const ab=await idb.get('pdf',a.key);if(ab){await download(a.name,ab,'application/pdf');await new Promise(r=>setTimeout(r,400))}}}toast(`已下載 ${list.length} 個 PDF`)}
  }catch(e){toast('匯出失敗：'+(e?.message||'下載被取消'),5000)}}
+
+/* ---------- 上手指南（固定文字） ---------- */
+const GUIDE=[
+ ['第一次：在 Mac 匯入全部公文',['在 Finder 對 iCloud 公文資料夾按右鍵 →「立即下載」，等雲朵圖示消失（確保檔案都在 Mac 上）。','用 Safari 或 Chrome 打開公文管理器網址，確認右上角版本號是最新版。','按「匯入整個資料夾」，選最上層的公文資料夾（子資料夾會一起匯入，資料夾名稱會幫助分類）。','等下方進度跑完，完成後會自動跳到「待整理」。']],
+ ['第一次：整理分類',['先看上方「整理助手」：系統找出的共同主題按一下就能建立分類並一次歸入。','逐份掃過「待整理」：自動分類正確就不用動，錯的點開 →「修改」改掉（系統會學關鍵字）。','檢查「#可能是附件」標籤的公文：是附件就按「把這份設為別份公文的附件」。','都看過後按「全部確認自動分類」。']],
+ ['第一次：搬到 iPhone',['Mac：設定 →「完整備份」，會下載一個或多個分段檔（約 80 MB／份）。','把這些檔案移到 iCloud Drive 的「公文同步」資料夾。','iPhone：用 Safari 打開同一個網址 → 分享 →「加入主畫面」。','iPhone：設定 →「匯入備份／同步包」→ 在「檔案」App 一次選取全部分段檔。','確認 iPhone 的公文數量和 Mac 一樣，就完成了。']],
+ ['平常怎麼用',['新公文：直接在 iPhone 按「＋ 匯入 PDF」（可多選）。','查規定：搜尋框打關鍵字，看「首要推薦」；有附件的公文按「檢視全文」。','讀公文時：用「重點提示」的＋把重點加進筆記。','常用主題：從公文「＋ 由此建立規定卡」，補上一句話結論。']],
+ ['定期維護',['設定按鈕出現紅點 = 該做完整備份了（建議每週）。','完整備份存到 iCloud 後，刪掉更舊的那份，只留一兩份。','在 Mac 大量匯入後，用「同步包」傳到 iPhone；匯入完就刪掉同步包。','每月到「檔案」App 清「下載項目」，再到「空間與維護」按「我清好了」。']],
+ ['資安提醒',['公文只存在你自己裝置的瀏覽器裡，網頁不會連到任何伺服器。','備份檔和同步包是未加密的完整內容，只放在你自己的 iCloud，不要轉寄或分享。','個資受限的公文，請先確認行內規定是否允許帶回處理。','手機請設定 Face ID／密碼鎖。']]];
+
+/* ---------- 空間與維護面板 ---------- */
+const fmt=x=>x>=1e9?(x/1e9).toFixed(2)+' GB':x>=1e6?(x/1e6).toFixed(1)+' MB':Math.max(1,Math.round(x/1e3))+' KB';
+const daysAgo=d=>d?Math.floor((Date.now()-new Date(String(d).slice(0,10)))/864e5):null;
+async function fillMaint(box){const el=box.querySelector('#mt');if(!el)return;
+ try{const pdfs=await idb.all('pdf');const ids=new Set(items.map(x=>x.id));const attOwner=new Map();items.forEach(x=>(x.atts||[]).forEach(a=>attOwner.set(a.key,x.id)));
+  let main=0,att=0,prev=0,orph=0,txt=0;const prevKeys=[],orphKeys=[],per=new Map();
+  for(const[k,bl]of pdfs){const z=bl?.size||0;const base=k.split('#')[0];
+   if(k.endsWith('#prev')){if(ids.has(base)){prev+=z;prevKeys.push(k)}else{orph+=z;orphKeys.push(k)}}
+   else if(k.includes('#a')){if(attOwner.has(k)){att+=z;per.set(base,(per.get(base)||0)+z)}else{orph+=z;orphKeys.push(k)}}
+   else if(ids.has(k)){main+=z;per.set(k,(per.get(k)||0)+z)}else{orph+=z;orphKeys.push(k)}}
+  TXT.forEach(v=>txt+=(v||'').length*2);
+  const total=main+att+prev+orph+txt;let quota=0,persisted=false;try{const e=await navigator.storage.estimate();quota=e.quota||0;persisted=navigator.storage.persisted?await navigator.storage.persisted():false}catch(e){}
+  const oldDocs=docs().filter(x=>x.status==='已被取代'||x.status==='已廢止');const oldSize=oldDocs.reduce((s,x)=>s+(per.get(x.id)||0),0);
+  const big=[...per].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,z])=>({it:byId(id),z})).filter(x=>x.it);
+  const bk=daysAgo(LS.get('gwm.lastBk'));const ls=LS.get('gwm.lastSync',0);const imp=LS.get('gwm.imp',{});const pend=items.filter(x=>(x.updated||0)>ls&&imp[x.id]!==x.updated).length;const ic=daysAgo(LS.get('gwm.icloudClean'));
+  box._mt={prev:prevKeys,orph:orphKeys};
+  const seg=(v,c)=>total?`<i style="width:${v/total*100}%;background:${c}"></i>`:'';
+  const C={main:'var(--teal)',att:'#8ea3b0',prev:'var(--claret)',txt:'var(--mute)'};
+  const row=(ok,title,sub,btn)=>`<div class="mrow"><span class="mi ${ok?'ok':'warn'}">${ok?'✓':'!'}</span><span class="mtx"><b>${title}</b><span class="note">${sub}</span></span>${btn||''}</div>`;
+  el.innerHTML=`<div class="meter"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:22px">${fmt(total)}</b><span class="note">${docs().filter(x=>x.kind==='doc').length} 份公文${quota?` · 可用上限約 ${fmt(quota)}`:''}</span></div>
+   <div class="sbar">${seg(main,C.main)}${seg(att,C.att)}${seg(prev,C.prev)}${seg(txt+orph,C.txt)}</div>
+   <div class="legend"><span><i style="background:${C.main}"></i>主文 ${fmt(main)}</span><span><i style="background:${C.att}"></i>附件 ${fmt(att)}</span><span><i style="background:${C.prev}"></i>上一版檔案 ${fmt(prev)}</span><span><i style="background:${C.txt}"></i>全文與其他 ${fmt(txt+orph)}</span></div>
+   <div class="note">${persisted?'瀏覽器已允許長期保存。':'瀏覽器尚未承諾長期保存，請定期完整備份。'}</div></div>
+  <div class="lb" style="margin-top:12px">維護清單</div>
+  ${row(bk!==null&&bk<=7,'完整備份',bk===null?'還沒做過完整備份':`上次 ${bk} 天前（建議每週一次）`,'<button type="button" data-mt="bk">立即備份</button>')}
+  ${row(pend===0,'同步',pend?`有 ${pend} 筆變更還沒產生同步包`:'沒有待同步的變更',pend?'<button type="button" data-mt="sync">產生同步包</button>':'')}
+  ${row(ic!==null&&ic<=31,'清理 iCloud 舊檔',(ic===null?'還沒記錄過':`上次 ${ic} 天前`)+'：刪除用過的同步包、只留最新一兩份完整備份、清「下載項目」','<button type="button" data-mt="icloud">我清好了</button>')}
+  <div class="lb" style="margin-top:12px">釋放空間</div>
+  <div class="mrow"><span class="mtx"><b>上一版檔案 ${prevKeys.length} 個</b><span class="note">換成畫重點版時保留的舊檔，可釋放 ${fmt(prev)}</span></span><button type="button" data-mt="prev" ${prevKeys.length?'':'disabled'}>清理</button></div>
+  ${orphKeys.length?`<div class="mrow"><span class="mtx"><b>孤立檔案 ${orphKeys.length} 個</b><span class="note">已刪除公文殘留的檔案，可釋放 ${fmt(orph)}</span></span><button type="button" data-mt="orph">清理</button></div>`:''}
+  <div class="mrow"><span class="mtx"><b>換新檔時保留上一版</b><span class="note">${LS.get('gwm.noPrev',false)?'目前：不保留，直接取代（較省空間）':'目前：保留一版，可切換回去'}</span></span><button type="button" data-mt="noprev" class="tog ${LS.get('gwm.noPrev',false)?'':'on'}" aria-pressed="${!LS.get('gwm.noPrev',false)}"><i></i></button></div>
+  <div class="mrow"><span class="mtx"><b>已被取代／已廢止 ${oldDocs.length} 份</b><span class="note">共 ${fmt(oldSize)}，確定不需要的可以刪除</span></span><button type="button" data-mt="old" ${oldDocs.length?'':'disabled'}>檢視</button></div>
+  ${big.length?`<div class="lb" style="margin-top:12px">最佔空間的公文</div>${big.map(x=>`<button type="button" class="bigrow" data-mt="open:${esc(x.it.id)}"><span>${esc(x.it.title.slice(0,32))}${(x.it.atts||[]).length?` <span class="note">＋附件 ${x.it.atts.length}</span>`:''}</span><b>${fmt(x.z)}</b></button>`).join('')}`:''}`;
+ }catch(e){el.innerHTML='<div class="note">無法計算儲存空間</div>'}}
+/* 主畫面提示：需要維護時，設定按鈕顯示紅點 */
+function needCare(){const bk=daysAgo(LS.get('gwm.lastBk'));return docs().some(x=>x.kind==='doc'&&!x.sample)&&(bk===null?daysAgo(LS.get('gwm.since'))>7:bk>7)}
+
+/* ---------- 備份／同步包：分段輸出、可多檔匯入、同步刪除 ---------- */
+const PART_MAX=80e6;
+async function exportPack(mode,say){
+ const t0=Date.now(),ls=LS.get('gwm.lastSync',0),set=nid('s');
+ const imp=LS.get('gwm.imp',{});const sel=mode==='sync'?items.filter(x=>(x.updated||0)>ls&&imp[x.id]!==x.updated):items.slice();
+ let keys=[];if(mode==='full')keys=[...HASPDF];else if(mode==='sync')sel.forEach(x=>{const base=(x.id in imp)?imp[x.id]:ls;const nw=(x.id in imp)?(x.file?.replaced||0)>base:((x.created||0)>ls||(x.file?.replaced||0)>ls);[...(nw?[x.id,x.id+'#prev']:[]),...(x.atts||[]).filter(a=>nw||(a.t||0)>base).map(a=>a.key)].forEach(k=>{if(HASPDF.has(k))keys.push(k)})});
+ const tomb=LS.get('gwm.tomb',[]).filter(x=>mode!=='sync'||x.t>ls);
+ const label={full:'完整備份',data:'資料備份',sync:'同步包'}[mode];
+ let part=1,cur={files:{}},size=0,fileCount=0;const head={app:'gwm',v:2,appVer:VER,type:mode,set,exported:new Date().toString()};
+ const flush=async last=>{const o={...head,part,last:!!last,...cur};if(part===1){o.items=sel;o.tomb=tomb}
+  const name=`公文管理器_${label}_${today()}${(last&&part===1)?'':`_第${part}份${last?'（最後）':''}`}.json`;say&&say(`下載第 ${part} 份…`);
+  const ok=await download(name,JSON.stringify(o));if(!ok)throw new Error('無法下載');part++;cur={files:{}};size=0;await new Promise(r=>setTimeout(r,800))};
+ for(let i=0;i<keys.length;i++){const k=keys[i];say&&say(`打包 PDF ${i+1}/${keys.length}`);const bl=await idb.get('pdf',k);if(!bl)continue;const e={pdf:await b64(bl),txt:TXT.get(k)||''};
+  if(size&&size+e.pdf.length>PART_MAX)await flush(false);cur.files[k]=e;size+=e.pdf.length+e.txt.length;fileCount++}
+ if(mode!=='full')TXT.forEach((v,k)=>{if(mode==='data'||(sel.some(x=>k===x.id||k.startsWith(x.id+'#')))){if(!cur.files[k])cur.files[k]={txt:v}}});
+ await flush(true);
+ if(mode==='sync'||mode==='full')LS.set('gwm.lastSync',t0);
+ if(mode!=='sync'){LS.set('gwm.lastBk',today()+'（'+label+'）');LS.set('gwm.dirty',0)}
+ return{parts:part-1,items:sel.length,files:fileCount}}
+/* 匯入資料先消毒：只接受預期的欄位格式，避免備份檔被竄改夾帶惡意內容 */
+const S=v=>typeof v==='string'?v.slice(0,20000):'';const N=v=>Number.isFinite(+v)?+v:0;const ID=v=>typeof v==='string'&&/^[\w#\-]{1,80}$/.test(v)?v:null;
+function sanitize(r){if(!r||!ID(r.id))return null;if(r.kind==='tax'){if(!Array.isArray(r.depts))return null;const t={id:'_tax',kind:'tax',updated:N(r.updated),depts:r.depts.filter(d=>d&&ID(d.id)).map(d=>({id:d.id,name:S(d.name).slice(0,60),groups:(d.groups||[]).filter(g=>g&&ID(g.id)).map(g=>({id:g.id,code:S(g.code).slice(0,20),name:S(g.name).slice(0,60),q:S(g.q).slice(0,80),leaves:(g.leaves||[]).filter(l=>l&&ID(l.id)).map(l=>({id:l.id,name:S(l.name).slice(0,60),kw:S(l.kw).slice(0,500)}))}))}))};return t}
+ if(!['doc','card'].includes(r.kind))return null;const fl=f=>f&&typeof f==='object'?{name:S(f.name).slice(0,200),size:N(f.size),pages:N(f.pages),...(f.replaced?{replaced:N(f.replaced)}:{})}:null;
+ const o={id:r.id,kind:r.kind,title:S(r.title).slice(0,300),no:S(r.no).slice(0,80),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:'',cats:(r.cats||[]).map(ID).filter(Boolean),tags:(r.tags||[]).map(S).filter(Boolean).slice(0,30),status:STATUS.includes(r.status)?r.status:'有效',notes:S(r.notes),
+  links:(r.links||[]).filter(l=>l&&ID(l.id)&&['相關','取代','延續','依據'].includes(l.rel)).map(l=>({id:l.id,rel:l.rel,...(l.why?{why:S(l.why).slice(0,300)}:{}),...(l.auto?{auto:1}:{})})),file:fl(r.file),created:N(r.created),updated:N(r.updated)};
+ if(r.prevFile)o.prevFile=fl(r.prevFile);if(Array.isArray(r.atts))o.atts=r.atts.filter(a=>a&&ID(a.key)).map(a=>({key:a.key,name:S(a.name).slice(0,200),size:N(a.size),pages:N(a.pages),t:N(a.t)}));
+ if(r.sec&&typeof r.sec==='object'){o.sec={};for(const k of ['c','cond','ex','tip','qa'])if(r.sec[k])o.sec[k]=S(r.sec[k])}if(r.star)o.star=true;if(r.auto)o.auto=1;return o}
+async function importPack(text){const j=JSON.parse(text);if(j.app!=='gwm')throw 0;j.items=(j.items||[]).map(sanitize).filter(Boolean);j.tomb=(j.tomb||[]).filter(t=>t&&ID(t.id)).map(t=>({id:t.id,t:N(t.t)}));if(j.files&&typeof j.files==='object'){const ff={};for(const[k,v]of Object.entries(j.files))if(ID(k)&&v&&typeof v==='object')ff[k]={pdf:typeof v.pdf==='string'?v.pdf:'',txt:S(v.txt||'').slice(0,2e6)};j.files=ff}let n=0,f=0,d=0;const merged=new Set(),repl=new Set();
+ const imp=LS.get('gwm.imp',{});(j.items||[]).forEach(r=>{const l=items.find(x=>x.id===r.id);if(!l||(r.updated||0)>(l.updated||0)){if(l){merged.add(r.id);if((r.file?.replaced||0)>(l.file?.replaced||0))repl.add(r.id)}imp[r.id]=r.updated;const i=items.findIndex(x=>x.id===r.id);if(i<0)items.push(r);else items[i]=r;n++}});
+ LS.set('gwm.imp',imp);(j.tomb||[]).forEach(tb=>{const l=items.find(x=>x.id===tb.id);if(l&&(l.updated||0)<=tb.t){remove(tb.id);d++}});
+ if(n)cache();
+ for(const[k,v]of Object.entries(j.files||{})){const base=k.split('#')[0];if(v.pdf&&(!HASPDF.has(k)||(merged.has(base)&&repl.has(base)))){await idb.put('pdf',k,unb64(v.pdf));if(!HASPDF.has(k))f++;HASPDF.add(k)}
+  if(v.txt){await idb.put('txt',k,v.txt);TXT.set(k,v.txt)}}
+ bump();return{n,f,d}}
 
 /* ---------- 小工具 ---------- */
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
