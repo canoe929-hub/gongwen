@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v2.8">
+<meta name="version" content="v3.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -177,6 +177,21 @@ mark{background:light-dark(#e8d9a8,#6b5a2a);color:inherit;border-radius:3px;padd
 .imenu b{font-size:15px}.imenu span{font-size:13px;color:var(--mute);font-weight:400}
 .o2p{position:fixed;left:-20000px;top:0;width:794px;padding:48px;background:#fff;color:#111;font:15px/1.7 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color-scheme:light}
 .o2p table{border-collapse:collapse;font-size:13px}.o2p td,.o2p th{border:1px solid #999;padding:3px 6px;vertical-align:top}.o2p h3{margin:16px 0 8px}.o2p img{max-width:100%}
+.olist{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.olist label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;min-height:52px}.olist label:first-child{border-top:0}
+.olist input{width:22px;height:22px;flex:none}.olist label>span:nth-child(2){flex:1;display:grid}.olist .kt{flex:none}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;align-items:center}
+.ctag{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 6px 0 12px;border-radius:999px;background:var(--tealbg);color:var(--teal);font-weight:600;font-size:14px;border:1px solid transparent}
+.ctag small{font-weight:400;font-size:11px;opacity:.8;margin-right:-2px}.ctag button{min-height:28px;min-width:28px;padding:0;border:0;background:none;color:inherit;font-size:13px;border-radius:50%}
+.ctag.none{background:var(--clbg);color:var(--claret);padding-right:12px}.ctag.add{background:none;border:1px dashed var(--teal);padding:0 14px}
+.ttag{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px 0 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;background:var(--card)}
+.ttag button{min-height:26px;min-width:26px;padding:0;border:0;background:none;font-size:12px}.ttag.add{border-style:dashed;padding:0 12px;color:var(--mute)}
+.sheet{align-items:flex-end}.sheet>div{border-radius:18px 18px 0 0;width:min(640px,100%);max-height:86vh}
+@media(min-width:700px){.sheet{align-items:center}.sheet>div{border-radius:16px}}
+.pks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.pk{display:inline-grid;text-align:left;min-height:44px;padding:4px 12px;border-radius:12px;font-weight:600;font-size:14px;line-height:1.25}
+.pk small{font-weight:400;font-size:11px;color:var(--mute)}.pk.on{background:var(--teal);color:#fff;border-color:transparent}.pk.on small{color:#fffc}
+.pk.newc{width:100%;border-style:dashed;color:var(--teal);margin-top:6px}
+.cg{margin-bottom:4px}.cgt{font-size:12px;color:var(--mute);margin:6px 0 2px}#cpQ{margin-bottom:10px}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
 </style>
   <section>
@@ -202,7 +217,7 @@ mark{background:light-dark(#e8d9a8,#6b5a2a);color:inherit;border-radius:3px;padd
 .meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px;align-items:center}
 .pill{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--tealbg);color:var(--teal)}
 .pill.s-1,.pill.s-2{background:var(--clbg);color:var(--claret)}
-.qa{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.qa{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}.qa button{min-height:40px;font-size:14px;padding:0 12px}
 .edit{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:12px}
 .edit>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 .edit[open]{padding-bottom:12px}
@@ -275,6 +290,8 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.0','2026-12-13','分類像標籤一樣操作：公文頁直接 ✕ 移除、＋ 分類可搜尋／系統建議／最近使用，可多選即時儲存；標籤也能直接新增移除'],
+ ['v2.9','2026-12-13','Word／Excel 提醒可逐一勾選要轉成 PDF 附件的檔案'],
  ['v2.8','2026-12-13','Word／Excel 匯入時跳出提醒，可在本機轉成 PDF 納入附件並保留原檔；標題加上 icon'],
  ['v2.7','2026-12-13','電腦版主按鈕直接「匯入資料夾」；用檔案內容指紋判斷重複（改檔名也認得）；完成時顯示略過的非 PDF 數量'],
  ['v2.6','2026-12-13','「＋ 匯入公文」在電腦上可選整個資料夾或 PDF 檔；可直接把資料夾從 Finder 拖進網頁'],
@@ -467,11 +484,12 @@ function openItem(id){
  <div class="dh"><span class="k ${it.kind}">${it.kind==='card'?'規定卡':'公文'}${ro?'（範例）':''}</span><button type="button" class="pri" id="bClose">關閉</button></div>
  <textarea id="eT" class="ttl" rows="1" aria-label="${it.kind==='card'?'規定名稱':'主旨'}" ${ro?'disabled':''}>${esc(it.title)}</textarea>
  <div class="meta">${it.file?.replaced?'<span class="pill">已更新檔案</span>':''}${it.date?`<span>${roc(it.date)}</span>`:'<span>日期未填</span>'}${it.no?`<span>${esc(it.no)}</span>`:''}<span class="pill s-${STATUS.indexOf(it.status)}">${esc(it.status)}</span></div>
- <div class="chips" style="margin:8px 0 12px">${cs.length?cs.map(c=>`<span class="chip">${esc(c)}</span>`).join(''):'<span class="chip" style="color:var(--claret)">未分類</span>'}${(it.tags||[]).map(t=>`<span class="chip">#${esc(t)}</span>`).join('')}</div>
- <div class="qa">${hp?`<button type="button" id="bView" class="pri">${(it.atts||[]).length?`檢視全文（含附件 ${it.atts.length}）`:'檢視 PDF'}</button>`+'<button type="button" id="bDl">下載 PDF</button>':''}${ro?'':`<button type="button" id="bStar">${it.star?'★ 與我有關':'☆ 與我有關'}</button><button type="button" id="bLink">＋ 連結</button><button type="button" id="bEdit">編輯資料與分類</button>${it.kind==='doc'?'<button type="button" id="bMk">＋ 由此建立規定卡</button>':''}`}</div>
+ <div class="tagrow">${it.cats.map(c=>{const m=lm.get(c);if(!m)return'';return `<span class="ctag" title="${esc(m.d.name+' › '+(m.g.code?m.g.code+' ':'')+m.g.name)}"><small>${esc(m.g.code||m.g.name.slice(0,4))}</small>${esc(m.l.name)}${ro?'':`<button type="button" data-rmcat="${esc(c)}" aria-label="移除分類 ${esc(m.l.name)}">✕</button>`}</span>`}).join('')}${!it.cats.length?'<span class="ctag none">未分類</span>':''}${ro?'':'<button type="button" class="ctag add" id="bCatPick">＋ 分類</button>'}</div>
+ <div class="tagrow">${(it.tags||[]).map(t=>`<span class="ttag">#${esc(t)}${ro?'':`<button type="button" data-rmtag="${esc(t)}" aria-label="移除標籤">✕</button>`}</span>`).join('')}${ro?'':'<button type="button" class="ttag add" id="bTagAdd">＋ 標籤</button>'}</div>
+ <div class="qa">${hp?`<button type="button" id="bView" class="pri">${(it.atts||[]).length?`檢視全文（含附件 ${it.atts.length}）`:'檢視 PDF'}</button>`+'<button type="button" id="bDl">下載 PDF</button>':''}${ro?'':`<button type="button" id="bStar">${it.star?'★ 與我有關':'☆ 與我有關'}</button><button type="button" id="bLink">＋ 連結</button><button type="button" id="bEdit">編輯資料</button>${it.kind==='doc'?'<button type="button" id="bMk">＋ 由此建立規定卡</button>':''}`}</div>
  ${it.kind==='doc'&&!ro?`<div class="fld"><span class="lb">附件（${(it.atts||[]).length}）</span>${(it.atts||[]).map((a,i)=>`<div class="lk"><span><a data-va="${i}">📎 ${esc(a.name)}</a>${a.orig?`<span class="kt" style="margin-left:6px">${/xls|csv/i.test(a.orig.name)?'Excel':'Word'} 轉檔</span>`:''}${a.pages?`<span class="note"> · ${a.pages} 頁</span>`:''}</span><span style="display:flex"><button type="button" class="ghost" data-da="${i}">${a.orig?'PDF':'下載'}</button>${a.orig?`<button type="button" class="ghost" data-do="${i}">原檔</button>`:''}<button type="button" class="ghost" data-sa="${i}" title="拆成獨立公文">拆出</button></span></div>`).join('')}<span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="bAddAtt">＋ 加附件</button><button type="button" id="bMoveAtt">把這份設為別份公文的附件</button></span><input type="file" id="fAtt" accept="application/pdf,.pdf,.docx,.xlsx,.xls,.csv" multiple class="hide"></div>`:''}
  ${it.kind==='doc'&&!it.cats.length&&!ro?(()=>{const tp=topicsOf(it,3);const g=guessGroup(norm(it.title+' '+(TXT.get(id)||'').slice(0,800)));return `<div class="nocat"><b>找不到合適的分類</b><span class="note">建議新增小類（會放在「${esc(g.d.name)} › ${esc(g.g?.name||'')}」，可改）：</span><div class="chips" style="margin-top:6px">${tp.map(t=>`<button type="button" class="chip" data-topic="${esc(t)}">＋ ${esc(t)}</button>`).join('')}<button type="button" class="chip" data-newleaf="" data-d="${esc(g.d.id)}">自訂名稱…</button></div><span class="note" style="display:block;margin-top:6px">或按「編輯資料與分類」放進既有分類，系統會學起來。</span></div>`})():''}
- ${it.auto?`<div class="auto"><span>已自動分類為「${esc(cs.join('、'))}」，對嗎？</span><span style="display:flex;gap:6px"><button type="button" id="bFix">修改</button><button type="button" class="pri" id="bOk">對，確認</button></span></div>`:''}
+ ${it.auto?`<div class="auto"><span>已自動分類為「${esc(cs.join('、'))}」，對嗎？</span><span style="display:flex;gap:6px"><button type="button" id="bFix">調整分類</button><button type="button" class="pri" id="bOk">對，確認</button></span></div>`:''}
  ${it.kind==='card'&&!it.sample?(()=>{const b=(it.links||[]).filter(l=>l.rel==='依據').map(l=>byId(l.id)).filter(d=>d&&d.notes);return b.length?`<details class="edit"><summary>依據公文的重點筆記（${b.length} 份）</summary>${b.map(d=>`<div style="margin-bottom:8px"><a data-go="${esc(d.id)}" style="font-weight:700;cursor:pointer">${esc(d.title.slice(0,40))}</a><div class="note" style="white-space:pre-wrap">${esc(d.notes)}</div></div>`).join('')}<button type="button" id="bReNotes">把筆記重新帶入空白欄位</button></details>`:''})():''}
  ${it.kind==='card'?(()=>{const st=it.sample?[]:stale(it);return (st.length?`<div class="auto" style="flex-direction:column;align-items:stretch">${st.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span>依據「${esc(x.old.title.slice(0,30))}」已${esc(x.old.status)}${x.nw?`，新版是「${esc(x.nw.title.slice(0,30))}」`:''}</span>${x.nw?`<button type="button" data-swap="${esc(x.old.id)}" data-to="${esc(x.nw.id)}">改連到新版</button>`:''}</div>`).join('')}<span class="note">改連後，記得回頭修改下方內容與「最後更新依據日」</span></div>`:'')+SEC.map(([k,lab,ph,r])=>`<div class="fld"><label for="s_${k}">${lab}</label><textarea id="s_${k}" data-sec="${k}" rows="${r}" class="${k==='c'?'concl-in':''}" placeholder="${ph}" ${ro?'disabled':''}>${esc(it.sec?.[k]??(k==='c'?it.notes:''))}</textarea></div>`).join('')})():''}
  <div class="fld ${it.kind==='card'?'hide':''}"><label for="eM">${it.kind==='card'?'現行規定（結論先寫）':'我的重點筆記'}</label><textarea id="eM" style="min-height:${it.kind==='card'?220:120}px" placeholder="${it.kind==='card'?'結論／條件／例外／常見問題':'這份公文改了什麼？對我的案件有什麼影響？'}" ${ro?'disabled':''}>${esc(it.notes)}</textarea>${it.kind==='doc'&&!ro?'<div class="note" style="margin-top:4px">筆記可用【限制】【例外】【數字與門檻】等標記開頭，建立規定卡時會自動分到對應欄位。</div>':''}</div>
@@ -484,7 +502,7 @@ function openItem(id){
  ${lineageHTML(id,it.sample?SAMPLE:null)}
  <div class="fld"><span class="lb">雙向連結（${lnk.length}）</span>${lnk.length?'':'<div class="note">還沒有連結。下方推薦或「＋ 連結」可以加。</div>'}${lnk.map(l=>{const o=byId(l.id);if(!o)return'';return `<div class="lk"><span><em>${esc(l.out?OUT[l.rel]||l.rel:l.rel)}</em><a data-go="${esc(o.id)}">${esc(o.title)}</a>${l.why?`<span class="note" style="display:block">原因：${esc(l.why)}</span>`:''}</span>${l.out&&!ro?`<span style="display:flex"><button type="button" class="ghost" data-why="${esc(o.id)}" title="填寫原因">原因</button><button type="button" class="ghost" data-unlink="${esc(o.id)}" aria-label="移除連結">✕</button></span>`:''}</div>`}).join('')}</div>
  ${(()=>{const r=ro?[]:recommend(id);return r.length?`<div class="fld"><span class="lb">推薦連結（內容相似度＋同分類＋日期）</span>${r.map(x=>`<div class="rec"><span><a data-go="${esc(x.o.id)}" style="cursor:pointer;text-decoration:underline">${esc(x.o.title)}</a><span class="note">${roc(x.o.date)} · ${esc(x.why.join('、'))}</span></span><button type="button" data-rec="${esc(x.o.id)}" data-rel="${x.rel}">${x.rel==='取代'?'連為新版':'連為'+x.rel}</button></div>`).join('')}</div>`:''})()}
- <details class="edit" id="edBox" ${ro?'':''}><summary>編輯資料與分類</summary>
+ <details class="edit" id="edBox" ${ro?'':''}><summary>編輯資料（文號、日期、狀態、完整分類樹）</summary>
  <div class="row2">${it.kind==='doc'?`<div class="fld"><label for="eN">文號</label><input id="eN" value="${esc(it.no)}" ${ro?'disabled':''}></div>`:''}
  <div class="fld"><label for="eD">${it.kind==='card'?'最後更新依據日':'發文日期'}</label><input id="eD" type="date" value="${esc(it.date)}" ${ro?'disabled':''}></div>
  <div class="fld"><label for="eS">狀態</label><select id="eS" ${ro?'disabled':''}>${STATUS.map(s=>`<option ${s===it.status?'selected':''}>${s}</option>`).join('')}</select></div>
@@ -512,10 +530,16 @@ function openItem(id){
  $('#dr').querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{upd(o=>o.links=o.links.map(l=>l.id===b.dataset.swap&&l.rel==='依據'?{...l,id:b.dataset.to}:l));openItem(id)});
  $('#bMk')&&($('#bMk').onclick=()=>{const lm=leafMap();const n=it.cats.map(c=>lm.get(c)?.l.name).filter(Boolean)[0];makeCard((n||it.title.slice(0,16))+' — 現行規定',it.cats,[id])});
  $('#dr').querySelectorAll('[data-cat]').forEach(c=>c.onchange=()=>{const before=new Set(byId(id).cats);upd(o=>{o.cats=[...$('#dr').querySelectorAll('[data-cat]:checked')].map(x=>x.dataset.cat);delete o.auto});
-  if(c.checked&&!before.has(c.dataset.cat)&&it.kind==='doc'){const t=learn(c.dataset.cat,byId(id));if(t)toast(`已學會：主旨含「${t}」的公文以後自動歸到這類`,4000)}});
+  if(c.checked)LS.set('gwm.recentCats',[c.dataset.cat,...LS.get('gwm.recentCats',[]).filter(x=>x!==c.dataset.cat)].slice(0,12));
+  if(c.checked&&!before.has(c.dataset.cat)&&it.kind==='doc'){const t=learn(c.dataset.cat,byId(id));if(t){const o2=clean(byId(id));o2.lrn={...(o2.lrn||{}),[c.dataset.cat]:t};save(o2,1);toast(`已學會：主旨含「${t}」的公文以後自動歸到這類`,4000)}}
+  if(!c.checked)unlearn(c.dataset.cat,id)});
  $('#bOk')&&($('#bOk').onclick=()=>{upd(o=>delete o.auto);openItem(id)});
  const edit=()=>{const d=$('#edBox');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
- $('#bEdit').onclick=edit;$('#bFix')&&($('#bFix').onclick=edit);
+ $('#bEdit').onclick=edit;$('#bFix')&&($('#bFix').onclick=()=>catPicker(id));
+ $('#bCatPick')&&($('#bCatPick').onclick=()=>catPicker(id));
+ $('#dr').querySelectorAll('[data-rmcat]').forEach(b=>b.onclick=()=>{upd(o=>{o.cats=o.cats.filter(c=>c!==b.dataset.rmcat);delete o.auto});unlearn(b.dataset.rmcat,id);openItem(id)});
+ $('#dr').querySelectorAll('[data-rmtag]').forEach(b=>b.onclick=()=>{upd(o=>o.tags=(o.tags||[]).filter(t=>t!==b.dataset.rmtag));openItem(id)});
+ $('#bTagAdd')&&($('#bTagAdd').onclick=()=>tagInput(id));
  $('#bDel').onclick=()=>confirmBox('確定刪除「'+(it.title||'')+'」？本機 PDF 也會一併刪除。',()=>{remove(id);closeOv()});
  $('#bLink').onclick=()=>linkPicker(id);
  $('#dr').querySelectorAll('[data-va]').forEach(a=>a.onclick=()=>{const t=it.atts[+a.dataset.va];viewDoc(id,t.key)});
@@ -526,7 +550,7 @@ function openItem(id){
   const p=parse(tx,t.name);save({id:nid2,kind:'doc',title:p.title,no:p.no,date:p.date,cats:clean(it.cats),tags:[],status:'有效',notes:'',links:[{id,rel:'相關'}],file:{name:t.name,size:t.size,pages:t.pages},created:Date.now()},1);
   upd(o=>o.atts=o.atts.filter(a=>a.key!==t.key));toast('已拆成獨立公文');openItem(id)});
  $('#bAddAtt')&&($('#bAddAtt').onclick=()=>$('#fAtt').click());
- $('#fAtt')&&($('#fAtt').onchange=async e=>{const fsel=[...e.target.files];const offs=fsel.filter(f=>OFFICE.test(f.name));const okConv=offs.length?await askOffice(offs,0):false;for(const f of fsel){try{if(OFFICE.test(f.name)){if(!okConv)continue;toast('轉檔中：'+f.name,60000);const c=await officeToPdf(f);const r=await readPdf(c.file);r.text=c.text;await addAtt(id,c.file,r,f)}else if(/\.pdf$/i.test(f.name)){const r=await readPdf(f);await addAtt(id,f,r)}}catch(err){toast('無法處理：'+f.name)}}render();openItem(id)});
+ $('#fAtt')&&($('#fAtt').onchange=async e=>{const fsel=[...e.target.files];const offs=fsel.filter(f=>OFFICE.test(f.name));const pick=new Set(offs.length?await askOffice(offs,0):[]);for(const f of fsel){try{if(OFFICE.test(f.name)){if(!pick.has(f))continue;toast('轉檔中：'+f.name,60000);const c=await officeToPdf(f);const r=await readPdf(c.file);r.text=c.text;await addAtt(id,c.file,r,f)}else if(/\.pdf$/i.test(f.name)){const r=await readPdf(f);await addAtt(id,f,r)}}catch(err){toast('無法處理：'+f.name)}}render();openItem(id)});
  $('#bMoveAtt')&&($('#bMoveAtt').onclick=()=>attachPicker(id));
  $('#bDl')&&($('#bDl').onclick=async()=>{const b=await idb.get('pdf',id);const ok=await download(it.file?.name||fname(it),b,'application/pdf').catch(()=>false);toast(ok?'已下載':'無法下載')});
  $('#bStar').onclick=()=>{upd(o=>o.star=!o.star);openItem(id)};
@@ -565,6 +589,37 @@ function autoLinks(it){const t=norm(TXT.get(it.id)||'').replace(/\s+/g,'');let n
   const rel=/停止適用|廢止|不再適用|修正|取代/.test(ot.slice(i,i+60))?'取代':'延續';const x=clean(o);x.links=(x.links||[]).concat({id:it.id,rel,why:reasonOf(ot),auto:1});save(x,1);n++;
   if(rel==='取代'&&it.status==='有效')it.status='已被取代'});
  return n}
+
+/* ---------- 分類挑選器：搜尋、建議、最近使用，可多選、即時儲存 ---------- */
+function catPicker(id){const it0=byId(id);if(!it0)return;const lm=leafMap();
+ const sug=it0.kind==='doc'?suggest(it0.title,fullText(it0),it0.file?.name||''):[];const recent=LS.get('gwm.recentCats',[]).filter(c=>lm.has(c));
+ const box=document.createElement('div');box.className='modal sheet';
+ box.innerHTML=`<div><div class="dh" style="top:-18px"><strong>分類（可多選）</strong><button type="button" class="pri" data-x>完成</button></div>
+  <div class="note" style="margin:-4px 0 8px">${esc(it0.title.slice(0,50))}</div>
+  <input id="cpQ" type="search" placeholder="搜尋分類，例如：寬限、成數、福利" autocomplete="off"><div id="cpBody"></div></div>`;
+ document.body.append(box);
+ const chip=(c,why)=>{const m=lm.get(c);if(!m)return'';const on=byId(id).cats.includes(c);return `<button type="button" class="pk ${on?'on':''}" data-pc="${esc(c)}" aria-pressed="${on}">${on?'✓ ':''}${esc(m.l.name)}<small>${esc(why||((m.g.code?m.g.code+' ':'')+m.g.name))}</small></button>`};
+ const draw=()=>{const q=norm($('#cpQ').value.trim()).toLowerCase();const cur=byId(id).cats;let h='';
+  if(cur.length&&!q)h+=`<div class="lb">目前分類</div><div class="pks">${cur.map(c=>chip(c)).join('')}</div>`;
+  if(!q){const sg=sug.filter(c=>!cur.includes(c));if(sg.length)h+=`<div class="lb">系統建議（依內容）</div><div class="pks">${sg.map(c=>chip(c,'建議')).join('')}</div>`;
+   const rc=recent.filter(c=>!cur.includes(c)&&!sg.includes(c)).slice(0,8);if(rc.length)h+=`<div class="lb">最近使用</div><div class="pks">${rc.map(c=>chip(c)).join('')}</div>`}
+  const T=tax();T.depts.forEach(d=>{const groups=d.groups.map(g=>{const ls=g.leaves.filter(l=>!q||(l.name+' '+(l.kw||'')+' '+g.name+' '+(g.code||'')).toLowerCase().includes(q));return ls.length?`<div class="cg"><div class="cgt">${esc((g.code?g.code+' ':'')+g.name)}</div><div class="pks">${ls.map(l=>chip(l.id,' ')).join('')}</div></div>`:''}).join('');if(groups)h+=`<div class="lb">${esc(d.name)}</div>${groups}`});
+  if(q)h+=`<button type="button" class="pk newc" data-newc="1">＋ 建立新分類「${esc($('#cpQ').value.trim())}」</button>`;
+  else h+=`<button type="button" class="pk newc" data-newc="1">＋ 建立新分類…</button>`;
+  $('#cpBody').innerHTML=h};
+ draw();$('#cpQ').oninput=draw;
+ box.onclick=e=>{if(e.target===box||e.target.closest('[data-x]')){box.remove();openItem(id);render();return}
+  if(e.target.closest('[data-newc]')){const n=$('#cpQ').value.trim();box.remove();newCatDialog({name:n,kw:n,ids:[id]});return}
+  const b=e.target.closest('[data-pc]');if(!b)return;const c=b.dataset.pc;const o=clean(byId(id));const had=o.cats.includes(c);
+  o.cats=had?o.cats.filter(x=>x!==c):[...o.cats,c];delete o.auto;save(o,1);
+  if(!had){LS.set('gwm.recentCats',[c,...LS.get('gwm.recentCats',[]).filter(x=>x!==c)].slice(0,12));if(o.kind==='doc'){const t=learn(c,byId(id));if(t){const o2=clean(byId(id));o2.lrn={...(o2.lrn||{}),[c]:t};save(o2,1);toast(`已學會：主旨含「${t}」的公文以後自動歸到這類`,3500)}}}else unlearn(c,id);
+  draw()}}
+function tagInput(id){const b=document.createElement('div');b.className='modal';const all=[...new Set(docs().flatMap(x=>x.tags||[]))].filter(t=>!(byId(id).tags||[]).includes(t)).slice(0,20);
+ b.innerHTML=`<div style="max-width:440px"><strong>新增標籤</strong><p class="note">標籤是自由的關鍵字，例如：新青安、第七波、常用、待確認。</p><input id="tgI" placeholder="輸入標籤，可用空白分隔多個"><div class="pks" style="margin-top:8px">${all.map(t=>`<button type="button" class="pk" data-tg="${esc(t)}">#${esc(t)}</button>`).join('')}</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" data-n>取消</button><button type="button" class="pri" data-y>加入</button></div></div>`;
+ document.body.append(b);setTimeout(()=>$('#tgI')?.focus(),50);
+ const add=v=>{const tg=v.split(/[\s,，、#]+/).map(x=>x.trim()).filter(Boolean);if(!tg.length)return;const o=clean(byId(id));o.tags=[...new Set([...(o.tags||[]),...tg])];save(o);b.remove();openItem(id)};
+ b.onclick=e=>{const t=e.target.closest('[data-tg]');if(t){add(t.dataset.tg);return}if(e.target.closest('[data-y]'))add($('#tgI').value);else if(e.target===b||e.target.closest('[data-n]'))b.remove()};
+ b.querySelector('#tgI').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add(e.target.value)}}}
 
 /* ---------- 把一份公文改掛為另一份的附件 ---------- */
 function attachPicker(id){const me=byId(id);const box=document.createElement('div');box.className='modal';
@@ -643,6 +698,7 @@ const HR_HINT=/人事|薪|俸|待遇|福利|補助|考核|考績|升等|晉升|�
 function guessGroup(text){const T=tax();const sc=[];T.depts.forEach(d=>d.groups.forEach(g=>{let v=0;g.leaves.forEach(l=>[l.name,...(l.kw||'').split('|')].filter(k=>k&&k.length>1).forEach(k=>{if(text.includes(k))v++}));sc.push({d,g,v})}));
  sc.sort((a,b)=>b.v-a.v);if(sc[0]&&sc[0].v)return sc[0];const hr=T.depts.find(d=>/人事/.test(d.name));if(hr&&HR_HINT.test(text))return{d:hr,g:hr.groups[0]};
  const d=T.depts.find(x=>x.id===F.dept)||T.depts[0];return{d,g:d.groups[d.groups.length-1]}}
+function unlearn(leafId,id){const o=clean(byId(id));const t=o.lrn&&o.lrn[leafId];if(!t)return;delete o.lrn[leafId];save(o,1);const T=clean(tax());T.depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>{if(l.id===leafId)l.kw=(l.kw||'').split('|').filter(k=>k&&k!==t).join('|')})));T.id='_tax';T.kind='tax';save(T,1);toast(`已取消學習「${t}」`,2500)}
 function learn(leafId,it){const T=clean(tax());let L=null;T.depts.forEach(d=>d.groups.forEach(g=>g.leaves.forEach(l=>{if(l.id===leafId)L=l})));if(!L)return'';
  const have=[L.name,...(L.kw||'').split('|')].filter(Boolean);const t=norm(it.title).replace(/\s+/g,'');if(have.some(k=>k.length>1&&t.includes(k)))return'';
  const term=topicsOf(it,3).find(g=>g.length>=3&&g.length<=8);if(!term)return'';L.kw=[...have.slice(1),term].filter(Boolean).join('|');T.id='_tax';T.kind='tax';save(T,1);return term}
@@ -662,10 +718,10 @@ function newCatDialog({name='',kw='',ids=[],deptId,groupId}){
  document.body.append(box);$('#nN').value=name;$('#nK').value=kw||name;
  const fillG=()=>{const dv=$('#nD').value;$('#nNewD').classList.toggle('hide',dv!=='_new');const d=T.depts.find(x=>x.id===dv);
   $('#nG').innerHTML=(d?d.groups.map(g=>`<option value="${esc(g.id)}" ${g.id===gSel?'selected':''}>${esc((g.code?g.code+' ':'')+g.name)}</option>`).join(''):'')+'<option value="_new">＋ 新大類…</option>';if(!d)$('#nG').value='_new';$('#nNewG').classList.toggle('hide',$('#nG').value!=='_new')};
- fillG();$('#nD').onchange=fillG;$('#nG').onchange=()=>$('#nNewG').classList.toggle('hide',$('#nG').value!=='_new');setTimeout(()=>$('#nN').focus(),50);
+ fillG();$('#nD').onchange=fillG;$('#nG').onchange=()=>$('#nNewG').classList.toggle('hide',$('#nG').value!=='_new');setTimeout(()=>$('#nN')?.focus(),50);
  box.onclick=e=>{if(e.target===box||e.target.closest('[data-x]')){box.remove();return}if(e.target.id!=='nOk')return;
-  const nm=$('#nN').value.trim();if(!nm){$('#nN').focus();return}
-  let d=T.depts.find(x=>x.id===$('#nD').value);if(!d){const dn=$('#nDn').value.trim();if(!dn){$('#nDn').focus();return}d={id:nid('dp'),name:dn,groups:[]};T.depts.push(d)}
+  const nm=$('#nN').value.trim();if(!nm){$('#nN')?.focus();return}
+  let d=T.depts.find(x=>x.id===$('#nD').value);if(!d){const dn=$('#nDn').value.trim();if(!dn){$('#nDn')?.focus();return}d={id:nid('dp'),name:dn,groups:[]};T.depts.push(d)}
   let g=d.groups.find(x=>x.id===$('#nG').value);if(!g){const gn=$('#nGn').value.trim()||'其他';g={id:nid('g'),code:'',name:gn,q:'',leaves:[]};d.groups.push(g)}
   const leaf={id:nid('l'),name:nm,kw:$('#nK').value.trim()};g.leaves.push(leaf);T.id='_tax';T.kind='tax';save(T,1);
   ids.forEach(i=>{const o=clean(byId(i));if(!o.cats.includes(leaf.id))o.cats.push(leaf.id);delete o.auto;o.tags=(o.tags||[]).filter(t=>t!=='可能是附件'||true);save(o,1)});
@@ -689,14 +745,20 @@ async function officeToPdf(f){await officeLibs();const L=await pdfLibW();const e
  finally{box.remove()}
  const bytes=await out.save();const pf=new File([bytes],f.name.replace(/\.[^.]+$/,'')+'.pdf',{type:'application/pdf'});try{pf._rel=rel(f).replace(/[^/]*$/,pf.name)}catch(e){}
  return{file:pf,text,orig:f,trunc:H>PH*40}}
+/* 逐一勾選要轉成 PDF 附件的檔案；回傳勾選的檔案陣列 */
 function askOffice(list,old){return new Promise(res=>{const b=document.createElement('div');b.className='modal';
- b.innerHTML=`<div style="max-width:520px"><div class="dh" style="top:-18px"><strong>發現 ${list.length} 個 Word／Excel 檔</strong></div>
-  <p style="margin-top:0">要把它們轉成 PDF，納入所屬公文的附件嗎？</p>
-  <div class="note" style="max-height:150px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px">${list.slice(0,30).map(f=>'・'+esc(rel(f)||f.name)).join('<br>')}${list.length>30?`<br>…另有 ${list.length-30} 個`:''}</div>
-  <ul class="note" style="padding-left:18px;margin:0 0 12px"><li>在這台裝置上轉檔，不會上傳。</li><li>會依內文文號、檔名開頭、同一資料夾，自動掛到主公文。</li><li>原始 Word／Excel 也會保留，可隨時下載。</li><li>轉出的 PDF 是頁面影像，搜尋用的是原檔文字。</li></ul>
+ b.innerHTML=`<div style="max-width:560px"><div class="dh" style="top:-18px"><strong>發現 ${list.length} 個 Word／Excel 檔</strong></div>
+  <p style="margin-top:0">勾選要轉成 PDF、納入所屬公文附件的檔案：</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="note" id="oCnt"></span><span style="display:flex;gap:6px"><button type="button" data-all="1" style="min-height:36px">全選</button><button type="button" data-all="0" style="min-height:36px">全不選</button></span></div>
+  <div class="olist">${list.map((f,i)=>{const r=rel(f)||f.name;const dir=r.includes('/')?r.slice(0,r.lastIndexOf('/')):'';return `<label><input type="checkbox" data-oi="${i}" checked><span><b>${esc(f.name)}</b>${dir?`<span class="note">${esc(dir)}</span>`:''}</span><span class="kt">${/\.(xlsx?|csv)$/i.test(f.name)?'Excel':'Word'}</span></label>`}).join('')}</div>
+  <ul class="note" style="padding-left:18px;margin:10px 0 12px"><li>在這台裝置上轉檔，不會上傳；原始檔也會保留可下載。</li><li>會依內文文號、檔名開頭、同一資料夾，自動掛到主公文。</li><li>沒勾選的檔案這次不匯入。</li></ul>
   ${old?`<p class="note">另有 ${old} 個舊格式檔（.doc、.ppt 等）無法轉換，請先另存成 PDF 或 .docx。</p>`:''}
-  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" data-n>這次略過</button><button type="button" class="pri" data-y>轉成 PDF 並納入附件</button></div></div>`;
- document.body.append(b);b.onclick=e=>{if(e.target.closest('[data-y]')){b.remove();res(true)}else if(e.target.closest('[data-n]')){b.remove();res(false)}}})}
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" data-n>全部略過</button><button type="button" class="pri" data-y>轉換勾選的檔案</button></div></div>`;
+ document.body.append(b);const cbs=[...b.querySelectorAll('[data-oi]')];
+ const upd=()=>{const n=cbs.filter(c=>c.checked).length;b.querySelector('#oCnt').textContent=`已選 ${n}／${list.length}`;const y=b.querySelector('[data-y]');y.disabled=!n;y.textContent=n?`轉換勾選的 ${n} 個檔案`:'請至少勾選一個'};upd();
+ b.addEventListener('change',upd);
+ b.onclick=e=>{const a=e.target.closest('[data-all]');if(a){cbs.forEach(c=>c.checked=a.dataset.all==='1');upd();return}
+  if(e.target.closest('[data-y]')){const sel=cbs.filter(c=>c.checked).map(c=>list[+c.dataset.oi]);b.remove();res(sel)}else if(e.target.closest('[data-n]')){b.remove();res([])}}})}
 async function storeOrig(key,f){try{await idb.put('pdf',key,new Blob([await f.arrayBuffer()],{type:f.type||'application/octet-stream'}));HASPDF.add(key);return{key,name:f.name,size:f.size,type:f.type||''}}catch(e){return null}}
 
 /* ---------- 附件：辨識、配對主公文 ---------- */
@@ -715,9 +777,9 @@ async function ingest(files){files=[...files];
  if(busy){toast('上一批還在處理中');return}
  const isPdf=f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);const all=[...files].filter(f=>!/^\./.test(f.name)&&!/^~\$/.test(f.name));
  const offs=all.filter(f=>OFFICE.test(f.name));const olds=all.filter(f=>OLD_OFFICE.test(f.name)).length;let nonPdf=all.filter(f=>!isPdf(f)).length;const conv=new Map();let convFail=0;
- if(offs.length&&!busy){if(await askOffice(offs,olds)){busy=true;for(let i=0;i<offs.length;i++){toast(`轉檔中 ${i+1}/${offs.length}：${offs[i].name}`,60000);try{const c=await officeToPdf(offs[i]);conv.set(c.file,c);nonPdf--}catch(e){convFail++}}busy=false}}
+ let offSkip=0;if(offs.length&&!busy){const pick=await askOffice(offs,olds);offSkip=offs.length-pick.length;nonPdf-=offs.length;if(pick.length){busy=true;for(let i=0;i<pick.length;i++){toast(`轉檔中 ${i+1}/${pick.length}：${pick[i].name}`,60000);try{const c=await officeToPdf(pick[i]);conv.set(c.file,c)}catch(e){convFail++}}busy=false}}
  const fs=[...files].filter(isPdf).concat([...conv.keys()]).sort((a,b)=>(rel(a)||a.name).localeCompare(rel(b)||b.name,'zh-Hant',{numeric:true}));
- if(!fs.length){toast(nonPdf?`沒有 PDF（略過 ${nonPdf} 個非 PDF 檔）`:'沒有找到 PDF');return}
+ if(!fs.length){toast(nonPdf||offSkip?`沒有匯入任何檔案`+(offSkip?`（${offSkip} 個 Word／Excel 未勾選）`:'')+(nonPdf?`（略過 ${nonPdf} 個非 PDF 檔）`:''):'沒有找到 PDF');return}
  busy=true;const seen=new Set(docs().flatMap(x=>[x.file,x.prevFile,...(x.atts||[])].filter(Boolean).flatMap(f=>[f.name+'|'+f.size,f.hash].filter(Boolean))));
  let ok=0,dup=0,noText=0,auto=0,links=0,upd=0,att=0,orphan=0;
  /* 第一輪：讀文字、判斷是主公文還是附件（不保留檔案內容，省記憶體） */
@@ -751,7 +813,7 @@ async function ingest(files){files=[...files];
  busy=false;F.st='inbox';F.grp=F.leaf=null;F.dept='all';render();
  {const parts=[];if(ok)parts.push(`匯入 ${ok} 份公文`+(att?`、${att} 個附件已掛到主公文`:'')+`，自動分類 ${auto} 份`);else if(att)parts.push(`${att} 個附件已掛到主公文`);
  if(ok-auto-orphan>0)parts.push(`${ok-auto-orphan} 份找不到分類，請看「整理助手」`);if(orphan)parts.push(`${orphan} 份找不到主公文，已標「#可能是附件」`);if(upd)parts.push(`${upd} 份已存在的公文換成新檔案`);if(links)parts.push(`找到 ${links} 條新舊公文關係`);
- if(dup)parts.push(`略過重複 ${dup} 份`);if(nonPdf)parts.push(`略過非 PDF 檔 ${nonPdf} 個`);if(noText)parts.push(`${noText} 份是掃描檔，請手動填主旨`);if(conv.size)parts.push(`${conv.size} 個 Word／Excel 已轉成 PDF`);if(convFail)parts.push(`${convFail} 個轉檔失敗`);
+ if(dup)parts.push(`略過重複 ${dup} 份`);if(nonPdf)parts.push(`略過非 PDF 檔 ${nonPdf} 個`);if(noText)parts.push(`${noText} 份是掃描檔，請手動填主旨`);if(conv.size)parts.push(`${conv.size} 個 Word／Excel 已轉成 PDF`);if(offSkip)parts.push(`未勾選的 Word／Excel ${offSkip} 個未匯入`);if(convFail)parts.push(`${convFail} 個轉檔失敗`);
  toast((ok||att||upd?'':'沒有新公文：')+parts.join('；'),10000)}
 }
 function reclassify(){let n=0;docs().filter(x=>x.kind==='doc'&&(!x.cats.length||x.auto)).forEach(x=>{const s=suggest(x.title,TXT.get(x.id)||'',x.file?.name||'');if(s.length){const o=clean(x);o.cats=s;o.auto=1;save(o,1);n++}});render();toast(`重新自動分類 ${n} 份`)}
@@ -937,7 +999,7 @@ function sanitize(r){if(!r||!ID(r.id))return null;if(r.kind==='tax'){if(!Array.i
  const o={id:r.id,kind:r.kind,title:S(r.title).slice(0,300),no:S(r.no).slice(0,80),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:'',cats:(r.cats||[]).map(ID).filter(Boolean),tags:(r.tags||[]).map(S).filter(Boolean).slice(0,30),status:STATUS.includes(r.status)?r.status:'有效',notes:S(r.notes),
   links:(r.links||[]).filter(l=>l&&ID(l.id)&&['相關','取代','延續','依據'].includes(l.rel)).map(l=>({id:l.id,rel:l.rel,...(l.why?{why:S(l.why).slice(0,300)}:{}),...(l.auto?{auto:1}:{})})),file:fl(r.file),created:N(r.created),updated:N(r.updated)};
  if(r.prevFile)o.prevFile=fl(r.prevFile);if(r.origFile&&ID(r.origFile.key))o.origFile={key:r.origFile.key,name:S(r.origFile.name).slice(0,200),size:N(r.origFile.size),type:S(r.origFile.type).slice(0,120)};if(Array.isArray(r.atts))o.atts=r.atts.filter(a=>a&&ID(a.key)).map(a=>({key:a.key,name:S(a.name).slice(0,200),size:N(a.size),pages:N(a.pages),hash:/^[0-9a-f]{0,64}$/.test(a.hash||'')?a.hash||'':'',t:N(a.t),...(a.orig&&ID(a.orig.key)?{orig:{key:a.orig.key,name:S(a.orig.name).slice(0,200),size:N(a.orig.size),type:S(a.orig.type).slice(0,120)}}:{})}));
- if(r.sec&&typeof r.sec==='object'){o.sec={};for(const k of ['c','cond','ex','tip','qa'])if(r.sec[k])o.sec[k]=S(r.sec[k])}if(r.star)o.star=true;if(r.auto)o.auto=1;return o}
+ if(r.sec&&typeof r.sec==='object'){o.sec={};for(const k of ['c','cond','ex','tip','qa'])if(r.sec[k])o.sec[k]=S(r.sec[k])}if(r.star)o.star=true;if(r.lrn&&typeof r.lrn==='object'){o.lrn={};for(const[k,v]of Object.entries(r.lrn))if(ID(k))o.lrn[k]=S(v).slice(0,20)}if(r.auto)o.auto=1;return o}
 async function importPack(text){const j=JSON.parse(text);if(j.app!=='gwm')throw 0;j.items=(j.items||[]).map(sanitize).filter(Boolean);j.tomb=(j.tomb||[]).filter(t=>t&&ID(t.id)).map(t=>({id:t.id,t:N(t.t)}));if(j.files&&typeof j.files==='object'){const ff={};for(const[k,v]of Object.entries(j.files))if(ID(k)&&v&&typeof v==='object')ff[k]={pdf:typeof v.pdf==='string'?v.pdf:'',txt:S(v.txt||'').slice(0,2e6)};j.files=ff}let n=0,f=0,d=0;const merged=new Set(),repl=new Set();
  const imp=LS.get('gwm.imp',{});(j.items||[]).forEach(r=>{const l=items.find(x=>x.id===r.id);if(!l||(r.updated||0)>(l.updated||0)){if(l){merged.add(r.id);if((r.file?.replaced||0)>(l.file?.replaced||0))repl.add(r.id)}imp[r.id]=r.updated;const i=items.findIndex(x=>x.id===r.id);if(i<0)items.push(r);else items[i]=r;n++}});
  LS.set('gwm.imp',imp);(j.tomb||[]).forEach(tb=>{const l=items.find(x=>x.id===tb.id);if(l&&(l.updated||0)<=tb.t){remove(tb.id);d++}});
