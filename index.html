@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.6.3">
+<meta name="version" content="v3.7">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -205,11 +205,22 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .fpo{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.fpo input{width:20px;height:20px;flex:none;margin-top:2px}.fpo>span{display:grid}
 .fpv{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 12px}.fpg{padding:6px 0;border-top:1px solid var(--line)}.fpg:first-child{border-top:0}.fpl{padding-left:14px}
 .simbtn{display:grid;gap:2px;width:100%;text-align:left;margin-top:8px;padding:12px 14px;background:var(--teal);color:#fff;border:0;min-height:56px}.simbtn span{font-weight:400;font-size:13px;opacity:.9}
+.bw{margin:0 0 14px}.bwh{display:flex;align-items:center;gap:8px;margin:0 0 8px}.bwh h3{margin:0;font-size:16px}.bwh .sp{flex:1}
+.bwd{font-size:12px;color:var(--mute);margin:12px 2px 6px;letter-spacing:.05em}
+.bwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.bwc{display:grid;gap:4px;text-align:left;align-content:start;padding:12px 14px;min-height:96px;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:pointer}
+.bwc:hover{border-color:var(--teal)}.bwc .cd{font-size:12px;color:var(--teal);font-weight:700}.bwc .nm{font-size:16px;font-weight:700;display:flex;justify-content:space-between;gap:8px}.bwc .nm small{color:var(--teal);font-weight:700}
+.bwc .qq{font-size:12px;color:var(--mute)}.bwc .lv{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bwc.z{opacity:.5}
+.bwl{display:flex;flex-wrap:wrap;gap:8px}.bwl button{min-height:40px;border-radius:999px;padding:0 14px;display:flex;gap:6px;align-items:center}.bwl button small{color:var(--teal);font-weight:700}.bwl button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}.bwl button[aria-pressed=true] small{color:#fff}.bwl button.z{opacity:.5}
+.crumb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px}.crumb button{min-height:34px;padding:0 10px}
+@media(max-width:600px){.bwg{grid-template-columns:1fr 1fr;gap:8px}.bwc{min-height:84px;padding:10px 12px}.bwc .nm{font-size:15px}}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
 </style>
   <section>
     <div id="banner" class="hide"></div>
     <div id="drop"><b>把公文資料夾或 PDF 直接拖到這裡</b><span>子資料夾、附件一起讀取；內容相同的公文、非 PDF 檔自動略過</span><span class="dzb"><button type="button" id="dzDir">選擇資料夾</button><button type="button" id="dzFile">選擇 PDF 檔</button></span></div>
+    <div id="browse"></div>
     <div class="lhead"><h2 id="lt">全部</h2><span id="lc"></span>
       <span id="selIn" class="hide" style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span id="selN2" class="note"></span><button type="button" id="bSelAll2">全選</button><button type="button" id="bSelDel2" style="color:var(--claret);border-color:var(--claret)">刪除選取</button></span><button type="button" id="bSel" style="margin-left:auto">多選（匯出／刪除）</button><select id="sort" style="width:auto"><option value="date">預設（搜尋時依相關度）</option><option value="date2">依發文日 新→舊</option><option value="upd">依最近編輯</option><option value="title">依主旨</option></select>
     </div>
@@ -304,6 +315,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.7','2026-12-13','「依分類瀏覽」：首頁用卡片列出各大類（份數、常用小類），點進去用小類標籤篩選，上方有路徑可返回'],
  ['v3.6.3','2026-12-13','多選時清單上方直接有「全選」「刪除選取」按鈕'],
  ['v3.6.2','2026-12-13','點分類時自動離開「待整理／找不到分類」等狀態，資料會馬上出來；多選可一次刪除'],
  ['v3.6.1','2026-12-13','資料夾編號優先對應（1.2b-1 不會再被舊的「授信規定」搶走）；新增「修復分類」：補回被清空的預設小類，沒分類的公文重新自動分類'],
@@ -502,6 +514,17 @@ function render(fromRemote){
    return `<button type="button" class="g" data-grp="${esc(g.id)}" aria-pressed="${F.grp===g.id&&!F.leaf}">${esc(g.code)} ${esc(g.name)}<small>${gc}</small></button>`+
    (F.grp===g.id?g.leaves.map(l=>{const n=cnt(x=>x.cats.includes(l.id));return `<button type="button" class="l" data-leaf="${esc(l.id)}" data-grp="${esc(g.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small class="${n>BIG_N()?'bigc':''}">${n}</small></button>`}).join(''):'')}).join('')).join('');
  const VR=view();const v=VR.map(x=>x.it);const ts=terms();
+ {const bw=$('#browse');const show=all.length&&!ts.length&&F.st==='all'&&!selMode;
+  if(!show){bw.innerHTML='';bw.className=''}else{const off=LS.get('gwm.bwOff');const LC=leafCounts();bw.className='bw';
+   const gcnt=g=>cnt(x=>x.cats.some(c=>lm.get(c)?.g.id===g.id));
+   if(off&&!F.grp){bw.innerHTML=`<div class="bwh"><button type="button" data-btog="1">▸ 依分類瀏覽</button></div>`}
+   else if(!F.grp){bw.innerHTML=`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`+
+    depts.map(d=>`${F.dept==='all'?`<div class="bwd">${esc(d.name)}</div>`:''}<div class="bwg">${d.groups.map(g=>{const n=gcnt(g);const top=g.leaves.map(l=>[l,LC.get(l.id)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+     return `<button type="button" class="bwc ${n?'':'z'}" data-grp="${esc(g.id)}">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}<span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>esc(l.name)+' '+c).join('・')}</span>`:''}</button>`}).join('')}</div>`).join('')}
+   else{let G=null;for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)G=g;
+    if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>(b[1]>0)-(a[1]>0));
+     bw.innerHTML=`<div class="crumb" style="margin-bottom:10px"><button type="button" data-bhome="1">‹ 全部分類</button><span class="note">›</span><b>${esc((G.code?G.code+' ':'')+G.name)}</b>${F.leaf?`<span class="note">›</span><b>${esc(lm.get(F.leaf)?.l.name||'')}</b>`:''}</div>
+      <div class="bwl"><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${gcnt(G)}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div>`}}}}
  const ttl=F.leaf?lm.get(F.leaf)?.l.name:F.grp?(()=>{for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)return g.code+' '+g.name})():({all:'全部',inbox:'待整理',uncat:'找不到分類',card:'規定卡',stale:'規定卡待更新',star:'★ 與我有關'}[F.st]||F.st);
  $('#lt').textContent=ttl||'全部';
  $('#inboxTools').classList.toggle('hide',!(F.st==='inbox'&&all.length));
@@ -1283,7 +1306,10 @@ $('#sort').onchange=e=>{F.sort=e.target.value;render()};
 $('#bFilt').onclick=()=>$('#aside').classList.add('open');
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({add:()=>canDir?$('#fDir').click():$('#fIn').click(),card:newCard,filt:()=>$('#aside').classList.add('open'),menu:settings})[b.dataset.act]());
 $('#bCloseA').onclick=()=>$('#aside').classList.remove('open');
-document.addEventListener('click',e=>{const t=e.target.closest('[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#bSim,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-bhome],[data-btog],[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#bSim,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
+ if(t.dataset.bhome){F.grp=F.leaf=null;F.lim=80;render();return}
+ if(t.dataset.btog!==undefined){LS.set('gwm.bwOff',t.dataset.btog==='0');render();return}
+ if(t.dataset.gall){F.leaf=null;F.lim=80;render();return}
  if(t.id==='goBk'){e.preventDefault();settings();return}
  else if(t.dataset.clu!==undefined){const c=$('#assist')._c[+t.dataset.clu];newCatDialog({name:c.t,kw:c.t,ids:c.ids});return}
  else if(t.id==='bNewCat'){newCatDialog({});return}
