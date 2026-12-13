@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.1">
+<meta name="version" content="v3.2">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -298,6 +298,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.2','2026-12-13','設定新增「清除公文管理器的資料」：只刪本工具資料，不影響同網址的其他工具'],
  ['v3.1','2026-12-13','大分類細分助手（超過上限提醒、依主旨拆子分類、拿掉太廣的關鍵字並移出誤分的公文、#待細分 例外提醒）；修正「行員」誤中「本行員工」；超過 3 年自動歸檔；清單依年度分組與分段顯示'],
  ['v3.0','2026-12-13','分類像標籤一樣操作：公文頁直接 ✕ 移除、＋ 分類可搜尋／系統建議／最近使用，可多選即時儲存；標籤也能直接新增移除'],
  ['v2.9','2026-12-13','Word／Excel 提醒可逐一勾選要轉成 PDF 附件的檔案'],
@@ -336,7 +337,7 @@ const SAMPLE=[
 /* ---------- 本機 IndexedDB：PDF 原檔與全文只留在這台裝置 ---------- */
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('gwm',1);r.onupgradeneeded=()=>{['pdf','txt','kv'].forEach(n=>r.result.createObjectStore(n))};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  const tx=(st,m,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,m);const r=f(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
- return{get:(st,k)=>tx(st,'readonly',s=>s.get(k)),put:(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k)),del:(st,k)=>tx(st,'readwrite',s=>s.delete(k)),all:st=>open().then(d=>new Promise((res,rej)=>{const out=new Map();const c=d.transaction(st).objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.set(x.key,x.value);x.continue()}else res(out)};c.onerror=()=>rej(c.error)}))}})();
+ return{get:(st,k)=>tx(st,'readonly',s=>s.get(k)),put:(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k)),del:(st,k)=>tx(st,'readwrite',s=>s.delete(k)),clear:st=>tx(st,'readwrite',s=>s.clear()),all:st=>open().then(d=>new Promise((res,rej)=>{const out=new Map();const c=d.transaction(st).objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.set(x.key,x.value);x.continue()}else res(out)};c.onerror=()=>rej(c.error)}))}})();
 let TXT=new Map(),HASPDF=new Set();
 idb.all('txt').then(m=>{TXT=m;bump();render()}).catch(()=>{});
 idb.all('pdf').then(m=>{HASPDF=new Set(m.keys());render()}).catch(()=>{});
@@ -943,7 +944,10 @@ function settings(){
   <button type="button" id="bExp">資料備份（不含 PDF，檔案小）</button>
   <button type="button" id="bImp">匯入備份／同步包（可一次選多個檔案）</button></div>
   <p class="note">${ls?'上次產生同步包：'+new Date(ls).toLocaleString('zh-TW'):'尚未產生過同步包；第一次搬到手機請用「完整備份」'}</p>`})()}
- <input type="file" id="fImp" accept=".json,application/json" multiple class="hide"><p class="note" id="bkMsg"></p></div>`;fillMaint(box)};
+ <input type="file" id="fImp" accept=".json,application/json" multiple class="hide"><p class="note" id="bkMsg"></p>
+ <h3 class="sh" style="color:var(--claret)">清除這台裝置的公文資料</h3>
+ <p class="note">只刪除「公文管理器」自己的資料（公文、PDF、附件、筆記、規定卡、分類設定），同一個網址底下的其他工具（例如帳本）完全不受影響。適合把資料搬到別的 App 或裝置後，清掉這裡多出來的一份。</p>
+ <button type="button" id="bWipe" style="color:var(--claret);border-color:var(--claret);width:100%">清除公文管理器的資料…</button></div>`;fillMaint(box)};
  draw();
 
  const at=s=>s.split('.').map(Number);
@@ -978,7 +982,8 @@ function settings(){
   else if(['bExp','bFull','bSync'].includes(b.id)){const mode={bExp:'data',bFull:'full',bSync:'sync'}[b.id];const m=$('#bkMsg');m.textContent='準備中…';
    try{const r=await exportPack(mode,t=>m.textContent=t);if(r===false){m.textContent='這個檢視無法下載檔案';return}
     m.textContent=`已下載 ${r.parts} 個檔案（${r.items} 筆資料、${r.files} 個 PDF）`+(r.parts>1?'。還原時請把這幾個檔案一起選取匯入。':'');render()}catch(err){m.textContent='備份失敗：'+(err?.message||'下載被取消')}}
-  else if(b.id==='bImp')$('#fImp').click()};
+  else if(b.id==='bImp')$('#fImp').click()
+  else if(b.id==='bWipe')wipeAll()};
  box.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.set;if(!k)return;LS.set('gwm.'+k,+e.target.value);render();draw();setTimeout(()=>box.querySelector('#sList')?.scrollIntoView({block:'start'}),30)});
  box.onchange=async e=>{if(e.target.id!=='fImp')return;const m=$('#bkMsg');const fs=[...e.target.files];let n=0,f=0,d=0,bad=0;
   for(let i=0;i<fs.length;i++){m.textContent=`匯入中 ${i+1}/${fs.length}：${fs[i].name}`;try{const r=await importPack(await fs[i].text());n+=r.n;f+=r.f;d+=r.d}catch(err){bad++}}
@@ -1083,6 +1088,21 @@ async function importPack(text){const j=JSON.parse(text);if(j.app!=='gwm')throw 
  for(const[k,v]of Object.entries(j.files||{})){const base=k.split('#')[0];if(v.pdf&&(!HASPDF.has(k)||(merged.has(base)&&repl.has(base)))){await idb.put('pdf',k,unb64(v.pdf));if(!HASPDF.has(k))f++;HASPDF.add(k)}
   if(v.txt){await idb.put('txt',k,v.txt);TXT.set(k,v.txt)}}
  bump();return{n,f,d}}
+
+/* ---------- 只清除公文管理器的資料（不碰同網址其他工具） ---------- */
+function wipeAll(){const n=docs().filter(x=>x.kind==='doc').length,c=docs().filter(x=>x.kind==='card').length;const bk=LS.get('gwm.lastBk');
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div style="max-width:480px"><strong style="color:var(--claret)">清除這台裝置的公文管理器資料</strong>
+  <p>將刪除 <b>${n}</b> 份公文（含 PDF 與附件）、<b>${c}</b> 張規定卡、所有筆記與分類設定。<b>無法復原。</b></p>
+  <p class="note">${bk?'上次備份：'+esc(bk)+'。':'<b style="color:var(--claret)">這台裝置還沒做過備份。</b>'}如果資料還沒搬到其他地方，請先取消，到「備份與同步」做完整備份。</p>
+  <p class="note">同一個網址底下的其他工具（例如帳本）不會被刪除。</p>
+  <label for="wpI" class="note">請輸入「清除」確認：</label><input id="wpI" autocomplete="off">
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" data-n>取消</button><button type="button" class="pri" data-y style="background:var(--claret)" disabled>永久清除</button></div></div>`;
+ document.body.append(m);const y=m.querySelector('[data-y]');m.querySelector('#wpI').oninput=e=>y.disabled=e.target.value.trim()!=='清除';setTimeout(()=>m.querySelector('#wpI')?.focus(),50);
+ m.onclick=async e=>{if(e.target===m||e.target.closest('[data-n]')){m.remove();return}if(!e.target.closest('[data-y]')||y.disabled)return;y.disabled=true;y.textContent='清除中…';
+  try{for(const st of['pdf','txt','kv'])await idb.clear(st)}catch(err){}
+  try{Object.keys(localStorage).filter(k=>k.startsWith('gwm.')).forEach(k=>localStorage.removeItem(k))}catch(err){}
+  items=[];TXT=new Map();HASPDF=new Set();bump();m.remove();document.querySelectorAll('.modal').forEach(x=>x.remove());closeOv();render();toast('已清除公文管理器的資料，其他工具未受影響',5000)}}
 
 /* ---------- 小工具 ---------- */
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
