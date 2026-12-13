@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.6.2">
+<meta name="version" content="v3.6.3">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -142,6 +142,7 @@ mark{background:light-dark(#e8d9a8,#6b5a2a);color:inherit;border-radius:3px;padd
 #selbar>div{display:flex;gap:6px;flex-wrap:wrap}
 #selbar button{min-height:40px}#selbar button:not(.pri){background:transparent;color:var(--bg);border-color:#fff5}
 #selbar button:disabled{opacity:.4}
+#selbar #bSelDel{background:var(--claret);color:#fff;border-color:var(--claret)}
 .concl{margin-top:6px;font-size:15px;border-left:3px solid var(--teal);padding-left:10px}
 .concl-in{font-size:18px;font-weight:700;border-color:var(--teal)}
 .nocat{background:var(--card);border:2px dashed var(--teal);border-radius:12px;padding:12px;margin-bottom:12px}
@@ -210,7 +211,7 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
     <div id="banner" class="hide"></div>
     <div id="drop"><b>把公文資料夾或 PDF 直接拖到這裡</b><span>子資料夾、附件一起讀取；內容相同的公文、非 PDF 檔自動略過</span><span class="dzb"><button type="button" id="dzDir">選擇資料夾</button><button type="button" id="dzFile">選擇 PDF 檔</button></span></div>
     <div class="lhead"><h2 id="lt">全部</h2><span id="lc"></span>
-      <button type="button" id="bSel" style="margin-left:auto">多選（匯出／刪除）</button><select id="sort" style="width:auto"><option value="date">預設（搜尋時依相關度）</option><option value="date2">依發文日 新→舊</option><option value="upd">依最近編輯</option><option value="title">依主旨</option></select>
+      <span id="selIn" class="hide" style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span id="selN2" class="note"></span><button type="button" id="bSelAll2">全選</button><button type="button" id="bSelDel2" style="color:var(--claret);border-color:var(--claret)">刪除選取</button></span><button type="button" id="bSel" style="margin-left:auto">多選（匯出／刪除）</button><select id="sort" style="width:auto"><option value="date">預設（搜尋時依相關度）</option><option value="date2">依發文日 新→舊</option><option value="upd">依最近編輯</option><option value="title">依主旨</option></select>
     </div>
     <div id="bigbar" class="hide"></div>
     <div id="assist" class="hide"></div>
@@ -303,6 +304,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.6.3','2026-12-13','多選時清單上方直接有「全選」「刪除選取」按鈕'],
  ['v3.6.2','2026-12-13','點分類時自動離開「待整理／找不到分類」等狀態，資料會馬上出來；多選可一次刪除'],
  ['v3.6.1','2026-12-13','資料夾編號優先對應（1.2b-1 不會再被舊的「授信規定」搶走）；新增「修復分類」：補回被清空的預設小類，沒分類的公文重新自動分類'],
  ['v3.6','2026-12-13','依你的實際資料夾調整：多層資料夾依編號（如 1.2b-1）對到既有大類；LINK／ATTCH 檔視為附件；從「日期(文號)-主旨」檔名與資料夾名讀出日期、文號、主旨，並據此判斷一份公文＋附件'],
@@ -1114,7 +1116,7 @@ const SEL=new Set();let selMode=false;
 let plP=null;const pdfLibW=()=>plP||(plP=(document.getElementById('lib-pdflib')?Promise.resolve(emb('lib-pdflib')):Promise.reject()).catch(()=>addScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js')).then(()=>window.PDFLib).catch(e=>{plP=null;throw e}));
 const fname=it=>((it.date?roc(it.date).replace(/\//g,'')+'_':'')+(it.title||'公文')).replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,60)+'.pdf';
 function setSel(on){selMode=on;if(!on)SEL.clear();render()}
-function selBar(){const b=$('#selbar');b.classList.toggle('hide',!selMode);if(!selMode)return;
+function selBar(){const b=$('#selbar');b.classList.toggle('hide',!selMode);$('#selIn').classList.toggle('hide',!selMode);$('#bSel').style.marginLeft=selMode?'0':'auto';if(!selMode)return;$('#selN2').textContent=`已選 ${SEL.size} 份`;$('#bSelDel2').disabled=!SEL.size;
  const n=SEL.size,np=[...SEL].filter(id=>HASPDF.has(id)).length;
  $('#selN').textContent=n?`已選 ${n} 份`+(np<n?`（${n-np} 份這台裝置沒有 PDF，匯出時略過）`:''):'點選公文（可匯出或刪除）';
  $('#bMerge').disabled=$('#bEach').disabled=!np;$('#bSelDel').disabled=!n}
@@ -1270,6 +1272,7 @@ $('#fIn').onchange=e=>{ingest(e.target.files);e.target.value=''};
 $('#bCard').onclick=newCard;
 $('#bConfAll').onclick=confirmAll;
 $('#bSel').onclick=()=>setSel(!selMode);
+$('#bSelAll2').onclick=()=>$('#bSelAll').click();$('#bSelDel2').onclick=()=>$('#bSelDel').click();
 $('#bSelDel').onclick=()=>{const ids=[...SEL].filter(id=>byId(id)&&!byId(id).sample);if(!ids.length)return;confirmBox(`確定刪除選取的 ${ids.length} 份？只會刪掉公文管理器裡的資料與 PDF 副本，你 iCloud／Mac 資料夾裡的原始檔不受影響。`,()=>{ids.forEach(id=>remove(id));SEL.clear();setSel(false);toast(`已刪除 ${ids.length} 份`)})};$('#bSelX').onclick=()=>setSel(false);
 $('#bSelAll').onclick=()=>{view().forEach(x=>{if(!x.it.sample&&x.it.kind==='doc')SEL.add(x.it.id)});render()};
 $('#bMerge').onclick=()=>exportSel(true);$('#bEach').onclick=()=>exportSel(false);$('#bReclass').onclick=reclassify;$('#bRepair').onclick=()=>repairTax(false);
