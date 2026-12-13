@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.7">
+<meta name="version" content="v3.7.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -205,16 +205,27 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .fpo{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}.fpo input{width:20px;height:20px;flex:none;margin-top:2px}.fpo>span{display:grid}
 .fpv{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 12px}.fpg{padding:6px 0;border-top:1px solid var(--line)}.fpg:first-child{border-top:0}.fpl{padding-left:14px}
 .simbtn{display:grid;gap:2px;width:100%;text-align:left;margin-top:8px;padding:12px 14px;background:var(--teal);color:#fff;border:0;min-height:56px}.simbtn span{font-weight:400;font-size:13px;opacity:.9}
-.bw{margin:0 0 14px}.bwh{display:flex;align-items:center;gap:8px;margin:0 0 8px}.bwh h3{margin:0;font-size:16px}.bwh .sp{flex:1}
-.bwd{font-size:12px;color:var(--mute);margin:12px 2px 6px;letter-spacing:.05em}
-.bwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.bwc{display:grid;gap:4px;text-align:left;align-content:start;padding:12px 14px;min-height:96px;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:pointer}
-.bwc:hover{border-color:var(--teal)}.bwc .cd{font-size:12px;color:var(--teal);font-weight:700}.bwc .nm{font-size:16px;font-weight:700;display:flex;justify-content:space-between;gap:8px}.bwc .nm small{color:var(--teal);font-weight:700}
-.bwc .qq{font-size:12px;color:var(--mute)}.bwc .lv{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bwc.z{opacity:.5}
-.bwl{display:flex;flex-wrap:wrap;gap:8px}.bwl button{min-height:40px;border-radius:999px;padding:0 14px;display:flex;gap:6px;align-items:center}.bwl button small{color:var(--teal);font-weight:700}.bwl button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}.bwl button[aria-pressed=true] small{color:#fff}.bwl button.z{opacity:.5}
-.crumb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px}.crumb button{min-height:34px;padding:0 10px}
-@media(max-width:600px){.bwg{grid-template-columns:1fr 1fr;gap:8px}.bwc{min-height:84px;padding:10px 12px}.bwc .nm{font-size:15px}}
+.bw{margin:0 0 16px}.bwh{display:flex;align-items:center;gap:8px;margin:0 0 10px}.bwh h3{margin:0;font-size:17px}.bwh .sp{flex:1}
+.bwd{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 8px;padding:0 2px;background:none;border:0;min-height:32px;cursor:pointer;color:var(--mute);font-size:13px;letter-spacing:.04em;text-align:left}
+.bwd b{color:var(--ink);font-size:14px}.bwd .ar{transition:transform .2s;display:inline-block}.bwd[aria-expanded=false] .ar{transform:rotate(-90deg)}.bwd .ln{flex:1;height:1px;background:var(--line)}
+.bwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.bwc{--ac:var(--teal);position:relative;display:grid;gap:5px;text-align:left;align-content:start;padding:14px 14px 12px 18px;min-height:112px;background:var(--card);border:1px solid var(--line);border-radius:16px;cursor:pointer;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+.bwc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--ac)}
+.bwc:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0002;border-color:var(--ac)}.bwc:active{transform:scale(.98)}
+.bwc .top{display:flex;align-items:center;gap:6px}.bwc .cd{font-size:12px;font-weight:800;color:var(--ac);letter-spacing:.03em}.bwc .nw{margin-left:auto;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--claret);color:var(--bg)}
+.bwc .nm{font-size:16px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px;line-height:1.3}.bwc .nm small{font-size:20px;color:var(--ac);font-weight:800;font-variant-numeric:tabular-nums}
+.bwc .qq{font-size:12px;color:var(--mute)}
+.bwc .lv{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.bwc .lv span{font-size:11px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ink);white-space:nowrap}
+.bwc .la{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+.bwc.z{opacity:.45}.bwc.z::before{background:var(--line)}
+.bwrec{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}.bwrec button{flex:none;display:grid;gap:2px;text-align:left;width:220px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.bwrec button b{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bwrec button span{font-size:11px;color:var(--mute)}
+.bwtop{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:-8px 0 6px;border-bottom:1px solid var(--line)}
+.crumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}.crumb button{min-height:34px;padding:0 12px;border-radius:999px}
+.gsum{font-size:12px;color:var(--mute);margin:-2px 0 8px}
+.bwl{display:flex;flex-wrap:wrap;gap:8px}.bwl button{min-height:38px;border-radius:999px;padding:0 14px;display:flex;gap:6px;align-items:center;font-size:14px}.bwl button small{color:var(--teal);font-weight:700}.bwl button[aria-pressed=true]{background:var(--ac,var(--teal));color:var(--bg);border-color:var(--ac,var(--teal))}.bwl button[aria-pressed=true] small{color:var(--bg)}.bwl button.z{opacity:.45}
+@media(max-width:600px){.bwg{grid-template-columns:1fr 1fr;gap:8px}.bwc{min-height:104px;padding:11px 10px 10px 14px}.bwc .nm{font-size:14px}.bwc .nm small{font-size:17px}.bwc .qq{display:none}.bwc .lv span:nth-child(n+3){display:none}
+ .bwl{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.bwl::-webkit-scrollbar{display:none}.bwl button{flex:none;min-height:36px}.bwrec button{width:180px}}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
 </style>
   <section>
@@ -315,6 +326,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',name:'放款科',gr
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.7.1','2026-12-13','分類瀏覽升級：每個大類有自己的顏色、近 3 個月發文提醒、最新一份公文；首頁「最近匯入」；部門可收合；點進大類後小類標籤列固定在上方（手機可左右滑）'],
  ['v3.7','2026-12-13','「依分類瀏覽」：首頁用卡片列出各大類（份數、常用小類），點進去用小類標籤篩選，上方有路徑可返回'],
  ['v3.6.3','2026-12-13','多選時清單上方直接有「全選」「刪除選取」按鈕'],
  ['v3.6.2','2026-12-13','點分類時自動離開「待整理／找不到分類」等狀態，資料會馬上出來；多選可一次刪除'],
@@ -515,16 +527,28 @@ function render(fromRemote){
    (F.grp===g.id?g.leaves.map(l=>{const n=cnt(x=>x.cats.includes(l.id));return `<button type="button" class="l" data-leaf="${esc(l.id)}" data-grp="${esc(g.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small class="${n>BIG_N()?'bigc':''}">${n}</small></button>`}).join(''):'')}).join('')).join('');
  const VR=view();const v=VR.map(x=>x.it);const ts=terms();
  {const bw=$('#browse');const show=all.length&&!ts.length&&F.st==='all'&&!selMode;
-  if(!show){bw.innerHTML='';bw.className=''}else{const off=LS.get('gwm.bwOff');const LC=leafCounts();bw.className='bw';
-   const gcnt=g=>cnt(x=>x.cats.some(c=>lm.get(c)?.g.id===g.id));
+  if(!show){bw.innerHTML='';bw.className=''}else{const off=LS.get('gwm.bwOff');const dOff=LS.get('gwm.bwDept',{});const LC=leafCounts();bw.className='bw';
+   const PAL=['#7f9cb3','#a08fb8','#86ab95','#c0957f','#a9a274','#7fa9b0','#b58aa0','#94a3c4','#9fae7f','#b9a07a'];
+   const ac=new Map();T.depts.forEach((d,di)=>d.groups.forEach((g,gi)=>ac.set(g.id,PAL[(gi+di*3)%PAL.length])));
+   const inG=g=>all.filter(x=>x.kind==='doc'&&x.cats.some(c=>lm.get(c)?.g.id===g.id));
+   const RECENT=new Date(Date.now()-90*864e5).toISOString().slice(0,10);
    if(off&&!F.grp){bw.innerHTML=`<div class="bwh"><button type="button" data-btog="1">▸ 依分類瀏覽</button></div>`}
-   else if(!F.grp){bw.innerHTML=`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`+
-    depts.map(d=>`${F.dept==='all'?`<div class="bwd">${esc(d.name)}</div>`:''}<div class="bwg">${d.groups.map(g=>{const n=gcnt(g);const top=g.leaves.map(l=>[l,LC.get(l.id)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3);
-     return `<button type="button" class="bwc ${n?'':'z'}" data-grp="${esc(g.id)}">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}<span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>esc(l.name)+' '+c).join('・')}</span>`:''}</button>`}).join('')}</div>`).join('')}
+   else if(!F.grp){
+    const rec=all.filter(x=>x.kind==='doc').slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,8);
+    bw.innerHTML=`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`+
+    (rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span></div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
+    depts.map(d=>{const open=!dOff[d.id];const dn=cnt(x=>x.cats.some(c=>lm.get(c)?.d?.id===d.id));
+     return `<button type="button" class="bwd" data-bdept="${esc(d.id)}" aria-expanded="${open}"><span class="ar">▾</span><b>${esc(d.name)}</b><span>${d.groups.length} 類・${dn} 份</span><span class="ln"></span></button>`+(open?`<div class="bwg">${d.groups.map(g=>{const L=inG(g);const n=L.length;const nw=L.filter(x=>x.date&&x.date>=RECENT).length;
+      const top=g.leaves.map(l=>[l,LC.get(l.id)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+      const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+      return `<button type="button" class="bwc ${n?'':'z'}" style="--ac:${ac.get(g.id)}" data-grp="${esc(g.id)}"><span class="top">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}${nw?`<span class="nw" title="近 3 個月發文">近期 ${nw}</span>`:''}</span><span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>`<span>${esc(l.name)} ${c}</span>`).join('')}</span>`:''}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}</button>`}).join('')}</div>`:'')}).join('')}
    else{let G=null;for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)G=g;
-    if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>(b[1]>0)-(a[1]>0));
-     bw.innerHTML=`<div class="crumb" style="margin-bottom:10px"><button type="button" data-bhome="1">‹ 全部分類</button><span class="note">›</span><b>${esc((G.code?G.code+' ':'')+G.name)}</b>${F.leaf?`<span class="note">›</span><b>${esc(lm.get(F.leaf)?.l.name||'')}</b>`:''}</div>
-      <div class="bwl"><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${gcnt(G)}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div>`}}}}
+    if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>(b[1]>0)-(a[1]>0));const L=inG(G);const cards=cnt(x=>x.kind==='card'&&x.cats.some(c=>lm.get(c)?.g.id===G.id));
+     const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+     bw.innerHTML=`<div class="bwtop" style="--ac:${ac.get(G.id)}"><div class="crumb"><button type="button" data-bhome="1">‹ 全部分類</button><span class="note">›</span><b style="color:${ac.get(G.id)}">${esc((G.code?G.code+' ':'')+G.name)}</b>${F.leaf?`<span class="note">›</span><b>${esc(lm.get(F.leaf)?.l.name||'')}</b>`:''}</div>
+      <div class="gsum">${L.length} 份公文${cards?`・${cards} 張規定卡`:''}${last?`・最新 ${esc(roc(last.date))}`:''}${G.q?`・${esc(G.q)}`:''}</div>
+      <div class="bwl"><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${L.length}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div></div>`;
+     const sel=bw.querySelector('.bwl [aria-pressed=true]');if(sel&&sel.scrollIntoView&&!sel.dataset.gall)requestAnimationFrame(()=>sel.scrollIntoView({block:'nearest',inline:'center'}))}}}}
  const ttl=F.leaf?lm.get(F.leaf)?.l.name:F.grp?(()=>{for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)return g.code+' '+g.name})():({all:'全部',inbox:'待整理',uncat:'找不到分類',card:'規定卡',stale:'規定卡待更新',star:'★ 與我有關'}[F.st]||F.st);
  $('#lt').textContent=ttl||'全部';
  $('#inboxTools').classList.toggle('hide',!(F.st==='inbox'&&all.length));
@@ -1306,7 +1330,8 @@ $('#sort').onchange=e=>{F.sort=e.target.value;render()};
 $('#bFilt').onclick=()=>$('#aside').classList.add('open');
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({add:()=>canDir?$('#fDir').click():$('#fIn').click(),card:newCard,filt:()=>$('#aside').classList.add('open'),menu:settings})[b.dataset.act]());
 $('#bCloseA').onclick=()=>$('#aside').classList.remove('open');
-document.addEventListener('click',e=>{const t=e.target.closest('[data-bhome],[data-btog],[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#bSim,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-bdept],[data-bhome],[data-btog],[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#bSim,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
+ if(t.dataset.bdept){const m=LS.get('gwm.bwDept',{});m[t.dataset.bdept]=!m[t.dataset.bdept];LS.set('gwm.bwDept',m);render();return}
  if(t.dataset.bhome){F.grp=F.leaf=null;F.lim=80;render();return}
  if(t.dataset.btog!==undefined){LS.set('gwm.bwOff',t.dataset.btog==='0');render();return}
  if(t.dataset.gall){F.leaf=null;F.lim=80;render();return}
