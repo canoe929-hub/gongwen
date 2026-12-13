@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.8.1">
+<meta name="version" content="v3.8.2">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -209,6 +209,7 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .bwd{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 8px;padding:0 2px;background:none;border:0;min-height:32px;cursor:pointer;color:var(--mute);font-size:13px;letter-spacing:.04em;text-align:left}
 .bwd b{color:var(--ink);font-size:14px}.bwd .ar{transition:transform .2s;display:inline-block}.bwd[aria-expanded=false] .ar{transform:rotate(-90deg)}.bwd .ln{flex:1;height:1px;background:var(--line)}
 .bws{display:flex;align-items:baseline;gap:8px;margin:10px 2px 6px;font-size:13px;color:var(--ink)}.bws b{color:var(--teal)}
+.bdel{position:absolute;right:10px;bottom:8px;font-size:12px;font-weight:700;color:var(--claret);padding:6px 10px;border-radius:999px;border:1px solid var(--claret);background:var(--bg);opacity:1}
 .bwempty{font-size:13px;color:var(--mute);padding:12px 14px;border:1px dashed var(--line);border-radius:14px}
 .bwg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .bwc{--ac:var(--teal);position:relative;display:grid;gap:5px;text-align:left;align-content:start;padding:14px 14px 12px 18px;min-height:112px;background:var(--card);border:1px solid var(--line);border-radius:16px;cursor:pointer;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
@@ -219,7 +220,7 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .bwc .qq{font-size:12px;color:var(--mute)}
 .bwc .lv{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.bwc .lv span{font-size:11px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ink);white-space:nowrap}
 .bwc .la{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
-.bwc.z{opacity:.45}.bwc.z::before{background:var(--line)}
+.bwc.z>*:not(.bdel){opacity:.45}.bwc.z::before{background:var(--line)}
 .bwrec{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}.bwrec button{flex:none;display:grid;gap:2px;text-align:left;width:220px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .bwrec button b{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bwrec button span{font-size:11px;color:var(--mute)}
 .bwtop{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:-8px 0 6px;border-bottom:1px solid var(--line)}
@@ -334,6 +335,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.8.2','2026-12-14','首頁直接刪除空分類：0 份的卡片右下角有「✕ 刪除」，「其他」區可一次刪除全部空分類'],
  ['v3.8.1','2026-12-14','拆出附件後直接打開新的那份；檔名有「114.12.3版」這類日期會自動帶入發文日'],
  ['v3.8','2026-12-14','依「授信總筆記」序號整理：部門 1.0～5.0（第二大腦編號），1.0 底下分 1.1 授信規定／1.2 公文／1.3 SOP／1.4 個人筆記；匯入資料夾時依序號自動對應部門'],
  ['v3.7.1','2026-12-13','分類瀏覽升級：每個大類有自己的顏色、近 3 個月發文提醒、最新一份公文；首頁「最近匯入」；部門可收合；點進大類後小類標籤列固定在上方（手機可左右滑）'],
@@ -555,11 +557,12 @@ function render(fromRemote){
     (rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span></div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
     depts.map(d=>{const open=!dOff[d.id];const dn=cnt(x=>x.cats.some(c=>lm.get(c)?.d?.id===d.id));
      const SEC={'1.0':'檢索','1.1':'授信規定','1.2':'公文','1.3':'SOP與案例教材','1.4':'個人筆記與工具'};const secOf=g=>{const m=(g.code||'').match(/^(\d+\.\d+)/);return m?m[1]:''};const secs=[...new Set(d.groups.map(secOf))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b,'en',{numeric:true}));const multi=secs.filter(Boolean).length>1;
+     const used=g=>items.some(x=>x.kind==='card'&&(x.cats||[]).some(c=>g.leaves.some(l=>l.id===c)));
      const card=g=>{const L=inG(g);const n=L.length;const nw=L.filter(x=>x.date&&x.date>=RECENT).length;
       const top=g.leaves.map(l=>[l,LC.get(l.id)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
       const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
-      return `<button type="button" class="bwc ${n?'':'z'}" style="--ac:${ac.get(g.id)}" data-grp="${esc(g.id)}"><span class="top">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}${nw?`<span class="nw" title="近 3 個月發文">近期 ${nw}</span>`:''}</span><span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>`<span>${esc(l.name)} ${c}</span>`).join('')}</span>`:''}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}</button>`};
-     return `<button type="button" class="bwd" data-bdept="${esc(d.id)}" aria-expanded="${open}"><span class="ar">▾</span><b>${esc((d.code?d.code+' ':'')+d.name)}</b><span>${d.groups.length} 類・${dn} 份</span><span class="ln"></span></button>`+(open?(d.groups.length?(multi?secs.map(sc=>{const gs=d.groups.filter(g=>secOf(g)===sc);return `<div class="bws">${sc?`<b>${esc(sc)}</b> ${esc(SEC[sc]||'')}`:'其他'}<span class="note">${gs.length} 類</span></div><div class="bwg">${gs.map(card).join('')}</div>`}).join(''):`<div class="bwg">${d.groups.map(card).join('')}</div>`):`<div class="bwempty">還沒有分類。匯入《${esc((d.code?d.code:'')+d.name)}》資料夾時，會依子資料夾自動建立。</div>`):'')}).join('')}
+      return `<button type="button" class="bwc ${n?'':'z'}" style="--ac:${ac.get(g.id)}" data-grp="${esc(g.id)}"><span class="top">${g.code?`<span class="cd">${esc(g.code)}</span>`:''}${nw?`<span class="nw" title="近 3 個月發文">近期 ${nw}</span>`:''}</span><span class="nm">${esc(g.name)}<small>${n}</small></span>${g.q?`<span class="qq">${esc(g.q)}</span>`:''}${top.length?`<span class="lv">${top.map(([l,c])=>`<span>${esc(l.name)} ${c}</span>`).join('')}</span>`:''}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}${!n&&!used(g)?`<span class="bdel" role="button" tabindex="0" data-bgdel="${esc(g.id)}" aria-label="刪除這個空分類">✕ 刪除</span>`:''}</button>`};
+     return `<button type="button" class="bwd" data-bdept="${esc(d.id)}" aria-expanded="${open}"><span class="ar">▾</span><b>${esc((d.code?d.code+' ':'')+d.name)}</b><span>${d.groups.length} 類・${dn} 份</span><span class="ln"></span></button>`+(open?(d.groups.length?(multi?secs.map(sc=>{const gs=d.groups.filter(g=>secOf(g)===sc);const em=gs.filter(g=>!inG(g).length&&!used(g));return `<div class="bws">${sc?`<b>${esc(sc)}</b> ${esc(SEC[sc]||'')}`:'其他'}<span class="note">${gs.length} 類</span>${!sc&&em.length?`<button type="button" class="mini" style="margin-left:auto;color:var(--claret)" data-bgdel="${esc(em.map(g=>g.id).join(','))}">刪除 ${em.length} 個空分類</button>`:''}</div><div class="bwg">${gs.map(card).join('')}</div>`}).join(''):`<div class="bwg">${d.groups.map(card).join('')}</div>`):`<div class="bwempty">還沒有分類。匯入《${esc((d.code?d.code:'')+d.name)}》資料夾時，會依子資料夾自動建立。</div>`):'')}).join('')}
    else{let G=null;for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)G=g;
     if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>(b[1]>0)-(a[1]>0));const L=inG(G);const cards=cnt(x=>x.kind==='card'&&x.cats.some(c=>lm.get(c)?.g.id===G.id));
      const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -1353,7 +1356,10 @@ $('#sort').onchange=e=>{F.sort=e.target.value;render()};
 $('#bFilt').onclick=()=>$('#aside').classList.add('open');
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({add:()=>canDir?$('#fDir').click():$('#fIn').click(),card:newCard,filt:()=>$('#aside').classList.add('open'),menu:settings})[b.dataset.act]());
 $('#bCloseA').onclick=()=>$('#aside').classList.remove('open');
-document.addEventListener('click',e=>{const t=e.target.closest('[data-bdept],[data-bhome],[data-btog],[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#bSim,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-bgdel],[data-bdept],[data-bhome],[data-btog],[data-dept],[data-grp],[data-leaf],[data-st],[data-open],[data-go],[data-unlink],#bAddDept,#goInbox,#goBk,#goStale,#bSim,#goIdle,#idleLater,[data-arch],[data-more],[data-split],[data-goleaf],[data-mkcard],[data-clu],#bNewCat,[data-newleaf],[data-topic],#bView,#bClose');if(!t)return;
+ if(t.dataset.bgdel){e.preventDefault();e.stopPropagation();const ids=t.dataset.bgdel.split(',');const T0=tax();const names=[];T0.depts.forEach(d=>d.groups.forEach(g=>{if(ids.includes(g.id))names.push((g.code?g.code+' ':'')+g.name)}));
+  confirmBox(`刪除空分類：${names.join('、')}？裡面沒有任何公文或規定卡，之後要用可以再新增。`,()=>{const T=clean(items.find(x=>x.id==='_tax')||DEFAULT_TAX);T.id='_tax';T.kind='tax';const lm2=leafMap();
+   T.depts.forEach(d=>{d.groups=d.groups.filter(g=>!ids.includes(g.id)||items.some(x=>(x.cats||[]).some(c=>lm2.get(c)?.g.id===g.id)))});save(T,1);if(ids.includes(F.grp))F.grp=F.leaf=null;render();toast(`已刪除 ${names.length} 個空分類`)});return}
  if(t.dataset.bdept){const m=LS.get('gwm.bwDept',{});m[t.dataset.bdept]=!m[t.dataset.bdept];LS.set('gwm.bwDept',m);render();return}
  if(t.dataset.bhome){F.grp=F.leaf=null;F.lim=80;render();return}
  if(t.dataset.btog!==undefined){LS.set('gwm.bwOff',t.dataset.btog==='0');render();return}
