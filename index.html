@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.9.1">
+<meta name="version" content="v3.10">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -210,6 +210,14 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .bwd b{color:var(--ink);font-size:14px}.bwd .ar{transition:transform .2s;display:inline-block}.bwd[aria-expanded=false] .ar{transform:rotate(-90deg)}.bwd .ln{flex:1;height:1px;background:var(--line)}
 .bwc .sub{margin-left:auto;font-size:12px;color:var(--mute);font-weight:700}.bwc.dc{min-height:128px}.bwc.dc .nm{font-size:18px}.bwc.lc{min-height:80px}.bwc .nm small{flex:none}.bwc .top:empty{display:none}
 .bwl[hidden]{display:none}
+.istat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 6px}.istat>div{display:grid;gap:0;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.istat b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}.istat span{font-size:12px;color:var(--mute)}.istat .warn{border-color:var(--claret)}.istat .warn b{color:var(--claret)}
+.isec{--ac:var(--teal);margin:10px 0;border:1px solid var(--line);border-left:5px solid var(--ac);border-radius:14px;background:var(--card);overflow:hidden}.isec.warn{--ac:var(--claret)}
+.ish{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;cursor:pointer;list-style:none}.ish::-webkit-details-marker{display:none}.ish b{font-size:14px}.ish span{font-size:12px;color:var(--mute)}.ish .mini{margin-left:auto}
+.irow{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}.irt{flex:1;min-width:0;display:grid;gap:3px;text-align:left;background:none;border:0;padding:2px 0;min-height:0;cursor:pointer;color:inherit}
+.irt b{font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.irt>span{font-size:12px;color:var(--mute)}
+.ipath{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.ipath i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ink)}.ipath i.none{background:color-mix(in srgb,var(--claret) 20%,transparent)}.ipath em{font-style:normal;font-size:11px;color:var(--claret);font-weight:700}
+.ifoot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:sticky;bottom:-18px;background:var(--bg);padding:10px 0}.ifoot .pri{flex:1}
+@media(max-width:600px){.istat{gap:6px}.istat>div{padding:8px 6px;text-align:center}.istat b{font-size:20px}.istat span{font-size:11px;line-height:1.25}}
 .kpis{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin:0 0 18px}
 .kpi{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);min-height:104px;position:relative;overflow:hidden}
 .kpi .kl{font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:4px}.kpi .kl i{font-style:normal;margin-left:auto;font-size:18px;line-height:1;opacity:.6}
@@ -346,6 +354,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.10','2026-12-14','匯入結果頁：每份公文歸到哪個部門›大類›小類一目了然；「要你確認」置頂；可直接改分類、前往該類、一次確認；首頁「最近匯入」可再打開上次結果'],
  ['v3.9.1','2026-12-14','分類瀏覽改成一層層點進去：首頁看部門（1.0～5.0、人事）→ 大類 → 小類卡片；上方路徑可跳回任一層'],
  ['v3.9','2026-12-14','首頁最上方新增總覽：館藏公文（本月新增、規定卡數）、常用公文（近 90 天打開 2 次以上）、久未翻閱（超過 6 個月沒打開），後兩者可點入查看'],
  ['v3.8.2','2026-12-14','首頁直接刪除空分類：0 份的卡片右下角有「✕ 刪除」，「其他」區可一次刪除全部空分類'],
@@ -584,7 +593,7 @@ function render(fromRemote){
       return `<button type="button" class="bwc dc ${L.length||d.groups.length?'':'z'}" style="--ac:${DPAL[i%DPAL.length]}" data-dept="${esc(d.id)}"><span class="top">${d.code?`<span class="cd">${esc(d.code)}</span>`:''}<span class="sub">${d.groups.length} 個大類 ›</span></span><span class="nm">${esc(d.name)}<small>${L.length}</small></span>${gs.length?`<span class="lv">${gs.map(([g,c])=>`<span>${esc(g.code||g.name)} ${c}</span>`).join('')}</span>`:`<span class="qq">${d.groups.length?'還沒有公文':'還沒有分類，匯入資料夾時自動建立'}</span>`}${last?`<span class="la">最新 ${esc(roc(last.date))}・${esc(last.title)}</span>`:''}</button>`}).join('')}</div>`;
     bw.innerHTML=(atHome?stats+`<div class="bwh"><h3>依分類瀏覽</h3><span class="sp"></span><button type="button" class="mini" data-btog="0">收起</button></div>`:
       `<div class="crumb" style="margin-bottom:6px"><button type="button" data-dept="all">‹ 首頁</button><span class="note">›</span><b>${esc(D1?(D1.code?D1.code+' ':'')+D1.name:'')}</b></div>${D1?`<div class="gsum">${D1.groups.length} 個大類・${dCnt(D1).length} 份公文・點大類看小類</div>`:''}`)+
-    (atHome&&rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span></div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
+    (atHome&&rec.length?`<div class="bwd" style="cursor:default"><b>最近匯入</b><span class="ln"></span>${LS.get('gwm.lastImport')?'<button type="button" class="mini" id="goRep" style="cursor:pointer">上次匯入結果 ›</button>':''}</div><div class="bwrec">${rec.map(x=>`<button type="button" data-open="${esc(x.id)}"><b>${esc((x.title||'（無主旨）').replace(/^\d{7}\([^)]*\)\s*[-－]?\s*/,''))}</b><span>${esc(roc(x.date)||'未填日期')}${x.cats[0]&&lm.get(x.cats[0])?'・'+esc(lm.get(x.cats[0]).l.name):''}</span></button>`).join('')}</div>`:'')+
     (atHome?`<div class="bwd" style="cursor:default"><b>部門</b><span class="ln"></span></div>`+dCards:'')+(atHome?[]:depts).map(d=>{const open=true;const dn=cnt(x=>x.cats.some(c=>lm.get(c)?.d?.id===d.id));
      const SEC={'1.0':'檢索','1.1':'授信規定','1.2':'公文','1.3':'SOP與案例教材','1.4':'個人筆記與工具'};const secOf=g=>{const m=(g.code||'').match(/^(\d+\.\d+)/);return m?m[1]:''};const secs=[...new Set(d.groups.map(secOf))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b,'en',{numeric:true}));const multi=secs.filter(Boolean).length>1;
      const used=g=>items.some(x=>x.kind==='card'&&(x.cats||[]).some(c=>g.leaves.some(l=>l.id===c)));
@@ -601,6 +610,7 @@ function render(fromRemote){
       <div class="gsum">${L.length} 份公文${cards?`・${cards} 張規定卡`:''}${last?`・最新 ${esc(roc(last.date))}`:''}${G.q?`・${esc(G.q)}`:''}</div>
       <div class="bwl" ${!F.leaf&&ls.length?'hidden':''}><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${L.length}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div></div>${!F.leaf&&ls.length?`<div class="bwd" style="cursor:default"><b>小類</b><span>${ls.length} 個・點進去只看那一類</span><span class="ln"></span></div><div class="bwg">${ls.map(lcard).join('')}</div><div class="bwd" style="cursor:default;margin-top:18px"><b>這個大類的全部公文</b><span class="ln"></span></div>`:''}`;
      const sel=bw.querySelector('.bwl [aria-pressed=true]');if(sel&&sel.scrollIntoView&&!sel.dataset.gall)requestAnimationFrame(()=>sel.scrollIntoView({block:'nearest',inline:'center'}))}}}}
+ if(importReport._draw)setTimeout(importReport._draw,0);
  const ttl=F.leaf?lm.get(F.leaf)?.l.name:(!F.grp&&F.dept!=='all'&&F.st==='all')?(()=>{const d=T.depts.find(x=>x.id===F.dept);return d?(d.code?d.code+' ':'')+d.name:''})():F.grp?(()=>{for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)return g.code+' '+g.name})():({all:'全部',hot:'常用公文',cold:'久未翻閱',inbox:'待整理',uncat:'找不到分類',card:'規定卡',stale:'規定卡待更新',star:'★ 與我有關'}[F.st]||F.st);
  $('#lt').textContent=ttl||'全部';
  $('#inboxTools').classList.toggle('hide',!(F.st==='inbox'&&all.length));
@@ -1072,13 +1082,13 @@ async function ingest0(files){files=[...files];
    const folderName=d.split('/').pop();fsx.forEach(x=>{if(x===main){x.att=false;x.bmain=true;if(!x.p.hasSub)x.p.title=folderName}else{x.att=true;x.hostRow=main}})})}
  const fc=x=>plan&&plan.mode==='folder'?plan.catOf.get(x):null;
  /* 第二輪：主公文先建立 */
- const mains=[];const batchIds=new Set();
+ const mains=[];const batchIds=new Set();const reclIds=new Set(),attHost=new Map(),orphIds=new Set(),updIds=new Set();
  let recl=0,merged=0;
- for(const x of rows.filter(x=>!x.att&&x.dupId)){const fcx=fc(x);const o=clean(byId(x.dupId));if(fcx){o.cats=[fcx.cat];o.tags=[...new Set([...(o.tags||[]).filter(t=>t!=='可能是附件'||!x.bmain),...fcx.tags])];delete o.auto;if(x.bmain)o.tags=o.tags.filter(t=>t!=='可能是附件');if(!o.file.path)o.file.path=rel(x.f);save(o,1);recl++}mains.push({...x,id:x.dupId});x.id=x.dupId}
+ for(const x of rows.filter(x=>!x.att&&x.dupId)){const fcx=fc(x);const o=clean(byId(x.dupId));if(fcx){o.cats=[fcx.cat];o.tags=[...new Set([...(o.tags||[]).filter(t=>t!=='可能是附件'||!x.bmain),...fcx.tags])];delete o.auto;if(x.bmain)o.tags=o.tags.filter(t=>t!=='可能是附件');if(!o.file.path)o.file.path=rel(x.f);save(o,1);recl++;reclIds.add(o.id)}mains.push({...x,id:x.dupId});x.id=x.dupId}
  for(const x of rows.filter(x=>!x.att&&!x.dupId)){const f=x.f,r=x.r,p=x.p;const n=numOf(p.no);r.buf=await f.arrayBuffer();
   const same=n&&docs().find(o=>o.kind==='doc'&&numOf(o.no)===n);
   if(same&&batchIds.has(same.id)){r.buf=null;await addAtt(same.id,f,r);att++;x.att=true;x.dupAtt=true;x.id=same.id;continue}
-  if(same){await replaceFile(same.id,f,r);upd++;mains.push({...x,id:same.id});x.id=same.id;r.buf=null;continue}
+  if(same){await replaceFile(same.id,f,r);upd++;updIds.add(same.id);mains.push({...x,id:same.id});x.id=same.id;r.buf=null;continue}
   const it={id:nid('d'),kind:'doc',title:'',no:'',date:'',cats:[],tags:[],status:'有效',notes:'',links:[],file:{name:f.name,size:f.size,pages:r.pages,hash:r.hash||'',path:rel(f)},created:Date.now(),...p};delete it.hasSub;
   await storePdf(it.id,r);r.buf=null;const fcx=fc(x);if(fcx){it.cats=[fcx.cat];it.tags=[...new Set([...(it.tags||[]),...fcx.tags])];auto++}else{const sg=suggest(it.title,r.text,rel(f));it.cats=sg;if(sg.length){it.auto=1;auto++}}
   save(it,1);batchIds.add(it.id);const al=autoLinks(it);if(al){links+=al;save(it,1)}ok++;if(!r.text.trim())noText++;mains.push({...x,id:it.id});x.id=it.id}
@@ -1093,17 +1103,47 @@ async function ingest0(files){files=[...files];
   if(!host&&same.length===1)host=byId(same[0].id);
   if(!host&&same.length){const before=same.filter(m=>(rel(m.f)||m.f.name).localeCompare(rel(x.f)||x.f.name,'zh-Hant',{numeric:true})<0).pop();if(before)host=byId(before.id)}
   if(!host&&cites.length)host=docs().find(o=>o.kind==='doc'&&cites.includes(numOf(o.no)));
-  if(host){if(x.oh)x.r.hash=x.oh;await addAtt(host.id,x.f,x.r,x.orig);att++;continue}
+  if(host){if(x.oh)x.r.hash=x.oh;await addAtt(host.id,x.f,x.r,x.orig);att++;attHost.set(host.id,(attHost.get(host.id)||0)+1);continue}
   /* 找不到主公文：先當獨立公文，標記「可能是附件」 */
   const fcy=fc(x);const it={id:nid('d'),kind:'doc',title:x.p.title,no:'',date:x.p.date,cats:fcy?[fcy.cat]:suggest(x.p.title,x.r.text,rel(x.f)),tags:['可能是附件',...(fcy?fcy.tags:[])],status:'有效',notes:'',links:[],file:{name:x.f.name,size:x.f.size,pages:x.r.pages,hash:x.r.hash||''},created:Date.now()};
-  x.r.buf=await x.f.arrayBuffer();await storePdf(it.id,x.r);x.r.buf=null;if(x.orig){const om=await storeOrig(it.id+'#o',x.orig);if(om){it.origFile=om;it.file.hash=x.oh||''}}save(it,1);orphan++;ok++;if(!x.r.text.trim())noText++}
+  x.r.buf=await x.f.arrayBuffer();await storePdf(it.id,x.r);x.r.buf=null;if(x.orig){const om=await storeOrig(it.id+'#o',x.orig);if(om){it.origFile=om;it.file.hash=x.oh||''}}save(it,1);orphan++;orphIds.add(it.id);ok++;if(!x.r.text.trim())noText++}
  busy=false;F.st=plan&&plan.mode==='folder'?'all':'inbox';F.grp=F.leaf=null;F.dept='all';render();
  {const parts=[];if(ok)parts.push(`匯入 ${ok} 份公文`+(att?`、${att} 個附件已掛到主公文`:'')+(plan&&plan.mode==='folder'?`，依資料夾分類 ${auto} 份`:`，自動分類 ${auto} 份`));else if(att)parts.push(`${att} 個附件已掛到主公文`);
  if(ok-auto-orphan>0)parts.push(`${ok-auto-orphan} 份找不到分類，請看「整理助手」`);if(orphan)parts.push(`${orphan} 份找不到主公文，已標「#可能是附件」`);if(upd)parts.push(`${upd} 份已存在的公文換成新檔案`);if(recl)parts.push(`${recl} 份已匯入過的公文依資料夾重新分類`);if(merged)parts.push(`${merged} 份原本被拆開的附件已合併回主文`);if(links)parts.push(`找到 ${links} 條新舊公文關係`);
  if(dup-recl-merged>0)parts.push(`略過重複 ${dup-recl-merged} 份`);if(nonPdf)parts.push(`略過非 PDF 檔 ${nonPdf} 個`);if(noText)parts.push(`${noText} 份是掃描檔，請手動填主旨`);if(unread.length)parts.push(`${unread.length} 個檔案讀不到（可能還沒從 iCloud 下載到這台裝置）`);if(conv.size)parts.push(`${conv.size} 個 Word／Excel 已轉成 PDF`);if(offSkip)parts.push(`未勾選的 Word／Excel ${offSkip} 個未匯入`);if(convFail)parts.push(`${convFail} 個轉檔失敗`);
  toast((ok||att||upd||recl||merged?'':'沒有新公文：')+parts.join('；'),12000)}
- if(unread.length>3)unreadBox(unread,fs.length);
+ {const ids=[...new Set([...batchIds,...orphIds,...reclIds,...updIds,...attHost.keys()])].filter(id=>byId(id));
+  if(ids.length){const R={t:Date.now(),mode:plan&&plan.mode||'auto',ids,neu:[...batchIds,...orphIds],recl:[...reclIds],upd:[...updIds],att:Object.fromEntries(attHost),dup:Math.max(0,dup-recl-merged),nonPdf,unread:unread.length};LS.set('gwm.lastImport',R);
+   if(unread.length>3)unreadBox(unread,fs.length);else importReport(R)}
+  else if(unread.length>3)unreadBox(unread,fs.length)}
 }
+/* 匯入結果：每份公文歸到哪裡，一眼看清楚；可直接改分類、確認、或前往那一類 */
+function importReport(R){R=R||LS.get('gwm.lastImport');if(!R||!R.ids)return toast('還沒有匯入紀錄');
+ const old=document.getElementById('impRep');if(old)old.remove();
+ const b=document.createElement('div');b.className='modal sheet';b.id='impRep';const neu=new Set(R.neu||[]),recl=new Set(R.recl||[]),upd=new Set(R.upd||[]);
+ const PAL=['#7f9cb3','#a08fb8','#86ab95','#c0957f','#a9a274','#7fa9b0','#b58aa0','#94a3c4','#9fae7f','#b9a07a'];
+ const draw=()=>{const T=tax();const lm=leafMap();const ac=new Map();T.depts.forEach((d,di)=>d.groups.forEach((g,gi)=>ac.set(g.id,PAL[(gi+di*3)%PAL.length])));
+  const its=R.ids.map(byId).filter(Boolean);const need=its.filter(x=>!x.cats.length||(x.tags||[]).includes('可能是附件'));const ok=its.filter(x=>!need.includes(x));
+  const autoN=its.filter(x=>x.auto&&x.cats.length).length;
+  const groups=new Map();ok.forEach(x=>{const c=x.cats.find(c=>lm.get(c))||x.cats[0];const m=lm.get(c);const k=m?m.g.id:'?';if(!groups.has(k))groups.set(k,{m,list:[]});groups.get(k).list.push(x)});
+  const order=[...groups.values()].sort((a,b)=>((a.m?.g.code||'~')).localeCompare(b.m?.g.code||'~','en',{numeric:true}));
+  const row=x=>{const ms=x.cats.map(c=>lm.get(c)).filter(Boolean);const na=(R.att||{})[x.id]||0;
+   return `<div class="irow"><button type="button" class="irt" data-iopen="${esc(x.id)}"><b>${esc(x.title||x.file?.name||'（無主旨）')}</b><span>${esc(roc(x.date)||'未填日期')}${neu.has(x.id)?'':recl.has(x.id)?'・重新分類':upd.has(x.id)?'・換成新檔':'・已存在'}${na?`・＋${na} 個附件`:''}</span>
+    <span class="ipath">${ms.length?ms.map(m=>`<i style="--ac:${ac.get(m.g.id)}">${esc((m.g.code||m.g.name)+' › '+m.l.name)}</i>`).join(''):'<i class="none">尚未分類</i>'}${x.auto&&ms.length?'<em>自動・待確認</em>':''}</span></button>
+    <button type="button" class="mini" data-icat="${esc(x.id)}">${ms.length?'改':'分類'}</button></div>`};
+  b.innerHTML=`<div><div class="dh" style="top:-18px"><strong>匯入結果</strong><button type="button" data-x>完成</button></div>
+   <div class="istat"><div><b>${(R.neu||[]).length}</b><span>新增公文</span></div><div><b>${Object.values(R.att||{}).reduce((a,b)=>a+b,0)}</b><span>附件掛回</span></div><div><b>${(R.recl||[]).length+(R.upd||[]).length}</b><span>重新分類</span></div><div class="${need.length?'warn':''}"><b>${need.length}</b><span>要你確認</span></div></div>
+   <p class="note" style="margin:4px 0 10px">${R.mode==='folder'?'依資料夾結構分類':'依內容自動分類'}・${new Date(R.t).toLocaleString('zh-TW',{hour12:false})}${R.dup?`・略過重複 ${R.dup} 份`:''}${R.nonPdf?`・略過非 PDF ${R.nonPdf} 個`:''}</p>
+   ${need.length?`<div class="isec warn"><div class="ish"><b>要你確認</b><span>${need.length} 份沒分類或可能是附件。按「分類」指定位置，或點開公文改成附件。</span></div>${need.map(row).join('')}</div>`:''}
+   ${order.map(gp=>{const m=gp.m;const col=m?ac.get(m.g.id):'var(--line)';return `<details class="isec" open style="--ac:${col}"><summary class="ish"><b>${m?esc((m.d.code?m.d.code+' ':'')+m.d.name+' › '+(m.g.code?m.g.code+' ':'')+m.g.name):'其他'}</b><span>${gp.list.length} 份</span>${m?`<button type="button" class="mini" data-igo="${esc(m.g.id)}">前往 ›</button>`:''}</summary>${gp.list.map(row).join('')}</details>`}).join('')}
+   <div class="ifoot">${autoN?`<button type="button" class="pri" data-iconf>確認這 ${autoN} 份自動分類</button>`:''}<button type="button" data-x>${autoN?'稍後到「待整理」再看':'完成'}</button></div></div>`};
+ draw();document.body.append(b);importReport._draw=()=>{if(document.body.contains(b))draw()};
+ b.onclick=e=>{const t=e.target.closest('[data-x],[data-iopen],[data-icat],[data-igo],[data-iconf]');if(!t)return;
+  if(t.dataset.x!==undefined){b.remove();importReport._draw=null;return}
+  if(t.dataset.iopen){openItem(t.dataset.iopen);return}
+  if(t.dataset.icat){catPicker(t.dataset.icat);return}
+  if(t.dataset.igo){e.preventDefault();F.st='all';F.dept='all';F.grp=t.dataset.igo;F.leaf=null;b.remove();importReport._draw=null;render();$('#browse').scrollIntoView({behavior:'smooth'});return}
+  if(t.dataset.iconf!==undefined){R.ids.forEach(id=>{const x=byId(id);if(x&&x.auto&&x.cats.length){const o=clean(x);delete o.auto;save(o,1)}});render();draw();toast('已確認自動分類')}}}
 /* 修復：預設大類的小類被清空時補回；沒有分類的公文重新自動分類（放進「待整理」等你確認） */
 function repairTax(silent){const t=items.find(x=>x.id==='_tax');let restored=0;
  if(t){const T=clean(t);DEFAULT_TAX.depts.forEach(dd=>dd.groups.forEach(dg=>{const d=T.depts.find(x=>x.id===dd.id);const g=d&&d.groups.find(x=>x.id===dg.id);if(g){dg.leaves.forEach(l=>{if(!g.leaves.some(x=>x.id===l.id||x.name===l.name)){g.leaves.push({...l});restored++}})}}));if(restored)save(T,1)}
@@ -1399,6 +1439,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-bgdel],[da
  if(t.dataset.bhome){F.grp=F.leaf=null;F.lim=80;render();return}
  if(t.dataset.btog!==undefined){LS.set('gwm.bwOff',t.dataset.btog==='0');render();return}
  if(t.dataset.gall){F.leaf=null;F.lim=80;render();return}
+ if(t.id==='goRep'){importReport();return}
  if(t.id==='goBk'){e.preventDefault();settings();return}
  else if(t.dataset.clu!==undefined){const c=$('#assist')._c[+t.dataset.clu];newCatDialog({name:c.t,kw:c.t,ids:c.ids});return}
  else if(t.id==='bNewCat'){newCatDialog({});return}
