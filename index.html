@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.11">
+<meta name="version" content="v3.11.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -226,6 +226,7 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 @media(max-width:820px){.modal{padding-bottom:calc(76px + env(safe-area-inset-bottom))}.mbar button{padding:0 4px;font-size:14px}}
 #fabHome{position:fixed;left:18px;bottom:18px;z-index:60;width:52px;height:52px;border-radius:50%;font-size:22px;box-shadow:0 6px 18px #0004;background:var(--card);border:1px solid var(--line)}
 @media(max-width:820px){#fabHome{display:none}}
+.dupban{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border-radius:12px;border:1px solid var(--claret);font-size:13px}.dupban .mini{margin-left:auto}
 .kpis{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin:0 0 18px}
 .kpi{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);min-height:104px;position:relative;overflow:hidden}
 .kpi .kl{font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:4px}.kpi .kl i{font-style:normal;margin-left:auto;font-size:18px;line-height:1;opacity:.6}
@@ -362,6 +363,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.11.1','2026-12-14','同名小類會提示並可一鍵合併；整理資料夾時小類有「合併到…」；改名成已存在的名稱會改成合併'],
  ['v3.11','2026-12-14','「⌂ 主頁」一鍵回首頁（關掉視窗、清搜尋與篩選）；「整理資料夾」模式：首頁可新增／改名／刪除部門、大類、小類；多選公文可「移到資料夾」'],
  ['v3.10','2026-12-14','匯入結果頁：每份公文歸到哪個部門›大類›小類一目了然；「要你確認」置頂；可直接改分類、前往該類、一次確認；首頁「最近匯入」可再打開上次結果'],
  ['v3.9.1','2026-12-14','分類瀏覽改成一層層點進去：首頁看部門（1.0～5.0、人事）→ 大類 → 小類卡片；上方路徑可跳回任一層'],
@@ -615,9 +617,9 @@ function render(fromRemote){
    else{let G=null;for(const d of T.depts)for(const g of d.groups)if(g.id===F.grp)G=g;
     if(!G){bw.innerHTML=''}else{const ls=G.leaves.map(l=>[l,LC.get(l.id)||0]).sort((a,b)=>b[1]-a[1]);const L=inG(G);const cards=cnt(x=>x.kind==='card'&&x.cats.some(c=>lm.get(c)?.g.id===G.id));
      const last=L.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
-     const GD=T.depts.find(d=>d.groups.includes(G));const lcard=([l,c])=>{const LL=all.filter(x=>x.kind==='doc'&&x.cats.includes(l.id));const la=LL.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];const nw=LL.filter(x=>x.date&&x.date>=RECENT).length;return `<button type="button" class="bwc lc ${c?'':'z'}" style="--ac:${ac.get(G.id)}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}"><span class="top">${nw?`<span class="nw">近期 ${nw}</span>`:''}</span><span class="nm">${esc(l.name)}<small>${c}</small></span>${la?`<span class="la">最新 ${esc(roc(la.date))}・${esc(la.title)}</span>`:`<span class="qq">${c?'':'還沒有公文'}</span>`}${FE?`<span class="fea"><span role="button" data-fa="editLeaf" data-fid="${esc(l.id)}">改名</span>${!c?`<span role="button" class="dl" data-fa="delLeaf" data-fid="${esc(l.id)}">刪除</span>`:''}</span>`:''}</button>`};
+     const GD=T.depts.find(d=>d.groups.includes(G));const lcard=([l,c])=>{const LL=all.filter(x=>x.kind==='doc'&&x.cats.includes(l.id));const la=LL.filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];const nw=LL.filter(x=>x.date&&x.date>=RECENT).length;return `<button type="button" class="bwc lc ${c?'':'z'}" style="--ac:${ac.get(G.id)}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}"><span class="top">${nw?`<span class="nw">近期 ${nw}</span>`:''}</span><span class="nm">${esc(l.name)}<small>${c}</small></span>${la?`<span class="la">最新 ${esc(roc(la.date))}・${esc(la.title)}</span>`:`<span class="qq">${c?'':'還沒有公文'}</span>`}${FE?`<span class="fea"><span role="button" data-fa="editLeaf" data-fid="${esc(l.id)}">改名</span>${c&&G.leaves.length>1?`<span role="button" data-fa="mergeLeaf" data-fid="${esc(l.id)}">合併到…</span>`:''}${!c?`<span role="button" class="dl" data-fa="delLeaf" data-fid="${esc(l.id)}">刪除</span>`:''}</span>`:''}</button>`};
      bw.innerHTML=`<div class="bwtop" style="--ac:${ac.get(G.id)}"><div class="crumb"><button type="button" data-dept="all">‹ 首頁</button><span class="note">›</span>${GD?`<button type="button" data-dept="${esc(GD.id)}">${esc((GD.code?GD.code+' ':'')+GD.name)}</button><span class="note">›</span>`:''}<b style="color:${ac.get(G.id)}">${esc((G.code?G.code+' ':'')+G.name)}</b>${F.leaf?`<span class="note">›</span><b>${esc(lm.get(F.leaf)?.l.name||'')}</b>`:''}</div>
-      <div class="gsum"><button type="button" class="mini ${FE?'on':''}" data-fedit="1" style="float:right">${FE?'完成整理':'整理資料夾'}</button>${FE?`<button type="button" class="mini" data-fa="editGroup" data-fid="${esc(G.id)}" style="float:right;margin-right:6px">大類改名</button>`:''}${L.length} 份公文${cards?`・${cards} 張規定卡`:''}${last?`・最新 ${esc(roc(last.date))}`:''}${G.q?`・${esc(G.q)}`:''}</div>
+      ${(()=>{const nm=new Map();G.leaves.forEach(l=>nm.set(l.name.trim(),(nm.get(l.name.trim())||0)+1));const dd=[...nm].filter(x=>x[1]>1);return dd.length?`<div class="dupban">有同名的小類：${dd.map(([n,k])=>`「${esc(n)}」×${k}`).join("、")}<button type="button" class="mini" data-fa="mergeDup" data-fid="${esc(G.id)}">一鍵合併</button></div>`:""})()}<div class="gsum"><button type="button" class="mini ${FE?'on':''}" data-fedit="1" style="float:right">${FE?'完成整理':'整理資料夾'}</button>${FE?`<button type="button" class="mini" data-fa="editGroup" data-fid="${esc(G.id)}" style="float:right;margin-right:6px">大類改名</button>`:''}${L.length} 份公文${cards?`・${cards} 張規定卡`:''}${last?`・最新 ${esc(roc(last.date))}`:''}${G.q?`・${esc(G.q)}`:''}</div>
       <div class="bwl" ${!F.leaf&&ls.length?'hidden':''}><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${L.length}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div></div>${!ls.length&&FE?`<div class="bwg" style="margin-top:10px"><button type="button" class="bwc addc lc" data-fa="addLeaf" data-fid="${esc(G.id)}">＋ 新增小類</button></div>`:''}${!F.leaf&&ls.length?`<div class="bwd" style="cursor:default"><b>小類</b><span>${ls.length} 個・點進去只看那一類</span><span class="ln"></span></div><div class="bwg">${ls.map(lcard).join('')}${FE?`<button type="button" class="bwc addc lc" data-fa="addLeaf" data-fid="${esc(G.id)}">＋ 新增小類</button>`:''}</div><div class="bwd" style="cursor:default;margin-top:18px"><b>這個大類的全部公文</b><span class="ln"></span></div>`:''}`;
      const sel=bw.querySelector('.bwl [aria-pressed=true]');if(sel&&sel.scrollIntoView&&!sel.dataset.gall)requestAnimationFrame(()=>sel.scrollIntoView({block:'nearest',inline:'center'}))}}}}
  if(importReport._draw)setTimeout(importReport._draw,0);
@@ -1134,6 +1136,9 @@ function askText(title,fields){return new Promise(res=>{const b=document.createE
  document.body.append(b);const fm=b.querySelector('form');setTimeout(()=>fm.querySelector('input')?.focus(),50);
  b.querySelector('[data-n]').onclick=()=>{b.remove();res(null)};fm.onsubmit=e=>{e.preventDefault();const v=[...fm.querySelectorAll('input')].map(x=>x.value.trim());b.remove();res(v)}})}
 function editTax(fn){const T=clean(items.find(x=>x.id==='_tax')||DEFAULT_TAX);T.id='_tax';T.kind='tax';fn(T);save(T,1);render()}
+function mergeLeaves(src,dst){src=src.filter(x=>x!==dst);if(!src.length)return 0;let n=0;
+ items.filter(x=>(x.cats||[]).some(c=>src.includes(c))).forEach(x=>{const o=clean(x);o.cats=[...new Set(o.cats.map(c=>src.includes(c)?dst:c))];save(o,1);n++});
+ editTax(T=>T.depts.forEach(D=>D.groups.forEach(G=>{const L=G.leaves.find(x=>x.id===dst);if(L){const kws=new Set((L.kw||'').split('|').filter(Boolean));G.leaves.filter(x=>src.includes(x.id)).forEach(x=>(x.kw||'').split('|').filter(Boolean).forEach(k=>kws.add(k)));L.kw=[...kws].join('|')}G.leaves=G.leaves.filter(x=>!src.includes(x.id))})));return n}
 async function folderAct(kind,id){const T0=tax();let d=null,g=null,l=null;T0.depts.forEach(D=>{if(D.id===id)d=D;D.groups.forEach(G=>{if(G.id===id){g=G;d=D}G.leaves.forEach(L=>{if(L.id===id){l=L;g=G;d=D}})})});
  if(kind==='addDept'){const v=await askText('新增部門',[{label:'編號（可空白，例如 6.0）',ph:'6.0',max:10},{label:'名稱',req:1,ph:'例如：存匯'}]);if(!v||!v[1])return;editTax(T=>{const nd={id:nid('dp'),code:v[0],name:v[1],groups:[]};const k=T.depts.findIndex(x=>x.id==='dp_hr');k>=0?T.depts.splice(k,0,nd):T.depts.push(nd)});toast(`已新增部門「${v[1]}」`);return}
  if(kind==='editDept'&&d){const v=await askText('部門改名',[{label:'編號',value:d.code,max:10},{label:'名稱',value:d.name,req:1}]);if(!v||!v[1])return;editTax(T=>{const D=T.depts.find(x=>x.id===id);D.code=v[0];D.name=v[1]});return}
@@ -1144,7 +1149,14 @@ async function folderAct(kind,id){const T0=tax();let d=null,g=null,l=null;T0.dep
  if(kind==='addLeaf'&&g){const v=await askText(`在「${(g.code?g.code+' ':'')+g.name}」新增小類`,[{label:'名稱',req:1},{label:'自動分類關鍵字（用 | 分隔，可空白）',ph:'例如：青安|青年安心',max:200}]);if(!v||!v[0])return;
   editTax(T=>{T.depts.forEach(D=>D.groups.forEach(G=>{if(G.id===g.id)G.leaves.push({id:nid('l'),name:v[0],kw:v[1]||v[0]})}))});toast(`已新增小類「${v[0]}」`);return}
  if(kind==='editLeaf'&&l){const v=await askText('小類改名',[{label:'名稱',value:l.name,req:1},{label:'自動分類關鍵字（用 | 分隔）',value:l.kw,max:200}]);if(!v||!v[0])return;
+  const ex=g.leaves.find(x=>x.id!==id&&x.name.trim()===v[0].trim());if(ex){confirmBox(`「${v[0]}」已經有了，要把這個小類合併過去嗎？`,()=>{const n=mergeLeaves([id],ex.id);toast(`已合併：${n} 份公文移到「${ex.name}」`)});return}
   editTax(T=>{T.depts.forEach(D=>D.groups.forEach(G=>{const L=G.leaves.find(x=>x.id===id);if(L){L.name=v[0];L.kw=v[1]}}))});return}
+ if(kind==='mergeDup'&&g){const by=new Map();g.leaves.forEach(L=>{const k=L.name.trim();if(!by.has(k))by.set(k,[]);by.get(k).push(L.id)});const lm=leafMap();const cnt=lid=>items.filter(x=>(x.cats||[]).includes(lid)).length;let moved=0,gone=0;
+  const plan=[...by].filter(x=>x[1].length>1);if(!plan.length)return toast('沒有同名的小類');
+  confirmBox(`把同名小類合併成一個：${plan.map(([n,a])=>`「${n}」${a.length} 個`).join('、')}？公文會全部移到合併後的小類，不會刪除任何公文。`,()=>{plan.forEach(([n,a])=>{const dst=a.slice().sort((x,y)=>cnt(y)-cnt(x))[0];moved+=mergeLeaves(a,dst);gone+=a.length-1});toast(`已合併：少了 ${gone} 個重複小類，${moved} 份公文移過去`)});return}
+ if(kind==='mergeLeaf'&&l){const others=g.leaves.filter(x=>x.id!==id);const cnt=lid=>items.filter(x=>(x.cats||[]).includes(lid)).length;
+  const b=document.createElement('div');b.className='modal sheet';b.innerHTML=`<div><div class="dh" style="top:-18px"><strong>把「${esc(l.name)}」（${cnt(id)} 份）合併到…</strong><button type="button" data-n>取消</button></div><p class="note" style="margin-top:0">公文會移到你選的小類，「${esc(l.name)}」合併後刪除。</p><div class="olist">${others.map(x=>`<label><input type="radio" name="mg" value="${esc(x.id)}"><span><b>${esc(x.name)}</b><span class="note">${cnt(x.id)} 份</span></span></label>`).join('')}</div><button type="button" class="pri" data-ok style="width:100%;margin-top:10px">合併</button></div>`;
+  document.body.append(b);b.onclick=e=>{if(e.target.closest('[data-n]')){b.remove();return}if(!e.target.closest('[data-ok]'))return;const v=b.querySelector('[name=mg]:checked');if(!v)return toast('先選要合併到哪一個');const n=mergeLeaves([id],v.value);b.remove();toast(`已合併：${n} 份公文移到「${others.find(x=>x.id===v.value).name}」`)};return}
  if(kind==='delLeaf'&&l){if(items.some(x=>(x.cats||[]).includes(id)))return toast('這個小類還有公文，先把公文移走才能刪除');confirmBox(`刪除空的小類「${l.name}」？`,()=>editTax(T=>T.depts.forEach(D=>D.groups.forEach(G=>{G.leaves=G.leaves.filter(x=>x.id!==id)}))));return}
  if(kind==='delDept'&&d){const lm=leafMap();if(items.some(x=>(x.cats||[]).some(c=>lm.get(c)?.d.id===id)))return toast('這個部門還有公文，先把公文移走才能刪除');confirmBox(`刪除部門「${d.name}」？（裡面沒有公文）`,()=>{editTax(T=>{T.depts=T.depts.filter(x=>x.id!==id)});F.dept='all';render()});return}}
 /* 多選公文 → 移到資料夾 */
