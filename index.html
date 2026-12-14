@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v3.12.1">
+<meta name="version" content="v3.12.2">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -228,7 +228,10 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 #fabHome{position:fixed;left:18px;bottom:18px;z-index:60;width:52px;height:52px;border-radius:50%;font-size:22px;box-shadow:0 6px 18px #0004;background:var(--card);border:1px solid var(--line)}
 @media(max-width:820px){#fabHome{display:none}}
 .dupban{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border-radius:12px;border:1px solid var(--claret);font-size:13px}.dupban .mini{margin-left:auto}
-.tagcloud,.tagrowh{display:flex;flex-wrap:wrap;gap:6px}.tagrowh{margin:0 0 14px}
+.tagcloud{display:flex;flex-wrap:wrap;gap:6px}.tagcloud .tg{max-width:100%}.tagcloud .tg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:32px}
+.tagline{display:flex;align-items:center;gap:8px;margin:-6px 0 16px}.tagline .tlb{font-size:12px;color:var(--mute);flex:none}.tagrowh{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}.tagrowh::-webkit-scrollbar{display:none}
+.tgs{flex:none;min-height:28px;padding:0 10px;border-radius:999px;font-size:12px;background:transparent;border:1px solid var(--line);color:var(--mute)}.tgs:hover{color:var(--ink);border-color:var(--teal)}
+.tgall{flex:none;min-height:28px;padding:0 8px;font-size:12px;background:none;border:0;color:var(--teal)}
 .tg{min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;display:inline-flex;gap:6px;align-items:center}.tg small{color:var(--teal);font-weight:700}.tg.on{background:var(--teal);color:var(--bg);border-color:var(--teal)}.tg.on small{color:var(--bg)}.tg.sys{opacity:.6}
 .tgon{margin-left:8px;min-height:30px;padding:0 12px;border-radius:999px;font-size:13px;background:var(--teal);color:var(--bg);border-color:var(--teal)}
 .tchip{cursor:pointer}.tchip:hover{background:var(--teal);color:var(--bg)}
@@ -370,6 +373,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v3.12.2','2026-12-14','首頁標籤精簡成一行：只列最常用的 8 個短標籤，可左右滑；其餘在「全部 ›」（篩選側欄）'],
  ['v3.12.1','2026-12-14','檢視 PDF 更清晰：依螢幕解析度提高繪製精度；新增放大鍵（100%～300%，放大後重新繪製不會糊）；每個檔案有「原檔開啟（最清晰）」用手機內建 PDF 檢視器'],
  ['v3.12','2026-12-14','標籤篩選：首頁「我的標籤」、篩選側欄「標籤」、點公文上的 #標籤 都能篩出同標籤公文；可和分類一起用；搜尋打 #標籤 也可以'],
  ['v3.11.1','2026-12-14','同名小類會提示並可一鍵合併；整理資料夾時小類有「合併到…」；改名成已存在的名稱會改成合併'],
@@ -598,11 +602,11 @@ function render(fromRemote){
    const RECENT=new Date(Date.now()-90*864e5).toISOString().slice(0,10);
    const D0=all.filter(x=>x.kind==='doc');const HM=hotMap();const nHot=D0.filter(x=>HM.has(x.id)).length;const nCold=idleDocs().length;const IM=IDLE_M();
    const mStart=new Date();mStart.setDate(1);mStart.setHours(0,0,0,0);const nNew=D0.filter(x=>(x.created||0)>=+mStart).length;const nCard=all.filter(x=>x.kind==='card').length;
-   const TC=[...tagCounts()].filter(x=>!['可能是附件','待細分'].includes(x[0])).sort((a,b)=>b[1]-a[1]);
+   const TCall=[...tagCounts()].filter(x=>!['可能是附件','待細分'].includes(x[0]));const goodTag=t=>t.length<=10&&!/^[-－#《〈(（\d]/.test(t)&&!/[，。,]/.test(t);const TC=TCall.filter(([t,n])=>goodTag(t)).sort((a,b)=>b[1]-a[1]).slice(0,8);
    const stats=`<div class="kpis">
     <div class="kpi k0"><span class="kl">館藏公文</span><b>${D0.length}</b><span class="ks">${nNew?`本月新增 ${nNew} 份`:'本月尚無新增'}${nCard?`・規定卡 ${nCard} 張`:''}</span></div>
     <button type="button" class="kpi k1" data-st="hot"><span class="kl">常用公文 <i>›</i></span><b>${nHot}</b><span class="ks">${nHot?`近 ${HOT_DAYS} 天打開 ${HOT_MIN} 次以上`:'打開公文時會自動累積'}</span></button>
-    <button type="button" class="kpi k2" data-st="cold"><span class="kl">久未翻閱 <i>›</i></span><b>${nCold}</b><span class="ks">${IM?`超過 ${IM} 個月沒打開`:'提醒已關閉'}</span></button></div>${TC.length?`<div class="bwd" style="cursor:default"><b>我的標籤</b><span class="ln"></span></div><div class="tagrowh">${TC.slice(0,16).map(([t,n])=>`<button type="button" class="tg" data-tag="${esc(t)}">#${esc(t)}<small>${n}</small></button>`).join('')}${TC.length>16?`<button type="button" class="tg" data-openaside="1">更多 ›</button>`:''}</div>`:''}`;
+    <button type="button" class="kpi k2" data-st="cold"><span class="kl">久未翻閱 <i>›</i></span><b>${nCold}</b><span class="ks">${IM?`超過 ${IM} 個月沒打開`:'提醒已關閉'}</span></button></div>${TC.length?`<div class="tagline"><span class="tlb">標籤</span><div class="tagrowh">${TC.map(([t,n])=>`<button type="button" class="tgs" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>${TCall.length>TC.length?`<button type="button" class="tgall" data-openaside="1">全部 ${TCall.length} ›</button>`:''}</div>`:''}`;
    if(F.st==='hot'||F.st==='cold'){const hot=F.st==='hot';bw.className='bw';
     bw.innerHTML=`<div class="crumb" style="margin-bottom:6px"><button type="button" data-st="all">‹ 首頁</button><span class="note">›</span><b>${hot?'常用公文':'久未翻閱'}</b></div>
      <div class="gsum">${hot?`近 ${HOT_DAYS} 天在這台裝置打開 ${HOT_MIN} 次以上的公文，依次數排序。常用的可以按 ☆ 標成「與我有關」，或整理成規定卡。`:`超過 ${IM} 個月沒在這台裝置打開過的公文（★ 與我有關、規定卡的依據公文不列入）。`}</div>
