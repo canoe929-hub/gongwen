@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v4.0">
+<meta name="version" content="v4.0.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -379,6 +379,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v4.0.1','2026-12-15','公文索引改為純勾稽用：不再影響網頁分類與公文內容；新增「匯出分類對照」，產生依網頁分類整理的 Excel＋待歸檔清單'],
  ['v4.0','2026-12-15','公文索引：匯入你的「公文彙總」Excel，每個頁籤對應一個小類；首頁「待歸檔」列出還沒有 PDF 的公文；搜尋時索引也一起找（可複製號碼去電腦找檔）；匯入 PDF 依文號自動歸位、補日期與主旨'],
  ['v3.12.2','2026-12-14','首頁標籤精簡成一行：只列最常用的 8 個短標籤，可左右滑；其餘在「全部 ›」（篩選側欄）'],
  ['v3.12.1','2026-12-14','檢視 PDF 更清晰：依螢幕解析度提高繪製精度；新增放大鍵（100%～300%，放大後重新繪製不會糊）；每個檔案有「原檔開啟（最清晰）」用手機內建 PDF 檢視器'],
@@ -484,8 +485,8 @@ function idxNum(){if(!IXD)return new Map();if(_idxT!==IXD.t){_idxN=new Map(IXD.r
 function docNumMap(){const m=new Map();docs().forEach(x=>{if(x.kind!=='doc')return;const n=numOf(x.no);if(n&&!m.has(n))m.set(n,x.id)});return m}
 function idxPending(){if(!IXD)return[];const s=docNumMap();return IXD.rows.filter(r=>!r.num||!s.has(r.num))}
 function idxLeaf(r){const lid=idxMapGet()[r.sheet];return lid&&leafMap().has(lid)?lid:''}
-function idxRowHTML(r,lm){const lid=idxLeaf(r);const m=lid&&lm.get(lid);
- return `<div class="ixr"><div class="ixm"><span>${esc(roc(r.date)||'未填日期')}</span><span class="ixs">${esc(r.sheet)}</span>${m?`<span class="note">→ ${esc((m.g.code?m.g.code+' ':'')+m.l.name)}</span>`:''}<span class="ixb">還沒有 PDF</span></div><b>${esc(r.title||'（無主旨）')}</b><div class="ixn"><span>${esc(r.no)}</span>${r.num?`<button type="button" class="mini" data-copy="${esc(r.num)}">複製號碼</button>`:''}</div></div>`}
+function idxRowHTML(r,lm){
+ return `<div class="ixr"><div class="ixm"><span>${esc(roc(r.date)||'未填日期')}</span><span class="ixs">${esc(r.sheet)}</span><span class="ixb">還沒有 PDF</span></div><b>${esc(r.title||'（無主旨）')}</b><div class="ixn"><span>${esc(r.no)}</span>${r.num?`<button type="button" class="mini" data-copy="${esc(r.num)}">複製號碼</button>`:''}</div></div>`}
 async function readIndexXlsx(file){await officeLibs();const X=window.XLSX;const wb=X.read(await file.arrayBuffer(),{type:'array'});const rows=[];const SKIP=/^(目錄|搜尋|查詢|_索引|使用說明|分類清單)$/;
  wb.SheetNames.forEach(n=>{if(SKIP.test(n))return;const a=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''});let h=-1;for(let i=0;i<Math.min(8,a.length);i++){if((a[i]||[]).some(c=>/文號/.test(String(c)))){h=i;break}}if(h<0)return;
   const H=a[h].map(c=>String(c).trim());const ci=re=>H.findIndex(c=>re.test(c));const cN=ci(/文號/),cD=ci(/日期/),cS=ci(/主旨/),cC=ci(/^分類$/);
@@ -497,19 +498,24 @@ function leafOptions(sel){const T=tax();return `<option value="">依主旨自動
 const IDX_ALIAS={'信貸':['信用貸款'],'台銀升遷':['升等考核','升遷','升等'],'台銀福利':['員工福利','福利'],'例假':['差假','請假','假勤'],'受訓':['受訓教材','受訓','教育訓練'],'關係人':['關係人案件'],'房貸壽險':['房貸壽險'],'unsorted':[],'待分類':[]};
 function idxGuess(sheet,rows){const lm=leafMap();if(sheet in IDX_ALIAS&&!IDX_ALIAS[sheet].length)return '';const names=[sheet,...(IDX_ALIAS[sheet]||[])];for(const nm of names)for(const[id,m]of lm){if(m.l.name===nm)return id}for(const nm of names)for(const[id,m]of lm){if(nm.length>=3&&(m.l.name.includes(nm)||nm.includes(m.l.name)&&m.l.name.length>=3))return id}
  const c=new Map();rows.forEach(r=>{const sg=suggest(r.title,'','');if(sg[0])c.set(sg[0],(c.get(sg[0])||0)+1)});const top=[...c].sort((a,b)=>b[1]-a[1])[0];return top&&rows.length>=3&&top[1]>=rows.length*.5?top[0]:''}
-function idxDialog(rows,src){const sheets=new Map();rows.forEach(r=>{if(!sheets.has(r.sheet))sheets.set(r.sheet,[]);sheets.get(r.sheet).push(r)});const old=idxMapGet();const dn=docNumMap();
- const b=document.createElement('div');b.className='modal sheet';const has=rows.filter(r=>r.num&&dn.has(r.num)).length;
+function idxDialog(rows,src){const sheets=new Map();rows.forEach(r=>sheets.set(r.sheet,(sheets.get(r.sheet)||0)+1));const dn=docNumMap();const has=rows.filter(r=>r.num&&dn.has(r.num)).length;
+ const b=document.createElement('div');b.className='modal sheet';
  b.innerHTML=`<div><div class="dh" style="top:-18px"><strong>匯入公文索引</strong><button type="button" data-n>取消</button></div>
   <div class="istat" style="grid-template-columns:repeat(3,1fr)"><div><b>${rows.length}</b><span>索引筆數</span></div><div><b>${has}</b><span>已有 PDF</span></div><div class="warn"><b>${rows.length-has}</b><span>待歸檔</span></div></div>
-  <p class="note">來源：${esc(src)}。每個頁籤要對應到哪個小類？之後匯入 PDF 時，只要文號對得上，就會自動放進這裡設定的小類。不確定的選「依主旨自動判斷」。</p>
-  <div class="ixmap">${[...sheets].map(([sh,L])=>{const def=(old[sh]&&leafMap().has(old[sh]))?old[sh]:idxGuess(sh,L);return `<label><span><b>${esc(sh)}</b><span class="note">${L.length} 份</span></span><select data-sh="${esc(sh)}">${leafOptions(def)}</select></label>`}).join('')}</div>
-  <label class="fpo" style="margin-top:10px"><input type="checkbox" id="ixRe" checked><span><b>已經在網頁裡的公文，也照索引重新分類</b><span class="note">只會改「沒有分類」或「自動分類、還沒確認」的公文，你手動分好的不會動</span></span></label>
-  <button type="button" class="pri" data-ok style="width:100%;margin-top:10px">匯入索引</button></div>`;
+  <p class="note">來源：${esc(src)}。索引只用來勾稽「哪些公文還沒有 PDF」，不會改動網頁裡任何公文的分類或內容。</p>
+  <div class="note" style="line-height:1.9">${[...sheets].map(([k,v])=>`<span class="ixs" style="display:inline-block;margin:2px">${esc(k)} ${v}</span>`).join('')}</div>
+  <button type="button" class="pri" data-ok style="width:100%;margin-top:12px">匯入索引</button></div>`;
  document.body.append(b);b.onclick=e=>{if(e.target.closest('[data-n]')){b.remove();return}if(!e.target.closest('[data-ok]'))return;
-  const map={...old};b.querySelectorAll('[data-sh]').forEach(x=>map[x.dataset.sh]=x.value);LS.set('gwm.idxMap',map);
-  IXD={t:Date.now(),src,rows};try{LS.set('gwm.idx',IXD)}catch(err){toast('索引太大存不下');return}
-  const re=b.querySelector('#ixRe').checked;b.remove();const r=applyIdx(re);
-  render();toast(`索引已匯入：${rows.length} 筆，其中 ${r.has} 份已有 PDF${r.recl?`（${r.recl} 份依索引分類）`:''}、${r.pend} 份待歸檔`,9000);F.st='idx';F.grp=F.leaf=null;F.dept='all';render()}}
+  IXD={t:Date.now(),src,rows};try{LS.set('gwm.idx',IXD)}catch(err){toast('索引太大存不下');return}b.remove();
+  toast(`索引已匯入：${rows.length} 筆，${has} 份已有 PDF、${idxPending().length} 份待歸檔`,8000);F.st='idx';F.grp=F.leaf=null;F.dept='all';render()}}
+/* 匯出網頁分類對照：讓 Excel 照網頁的分類整理 */
+async function exportCatMap(){try{await officeLibs();const X=window.XLSX;const lm=leafMap();const N=idxNum();
+ const rocS=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return String(+y-1911)+m+dd};
+ const rows=docs().filter(x=>x.kind==='doc').map(x=>{const ms=x.cats.map(c=>lm.get(c)).filter(Boolean);const n=numOf(x.no);const r=N.get(n);
+  return{'發文日期':rocS(x.date),'公文文號':x.no||'','主旨摘要':x.title||'','網頁分類':ms.map(m=>(m.d.code?m.d.code+' ':'')+m.d.name+' › '+(m.g.code?m.g.code+' ':'')+m.g.name+' › '+m.l.name).join('；')||'（未分類）','Excel頁籤':r?r.sheet:'（索引沒有）','狀態':x.status||''}}).sort((a,b)=>(a['網頁分類'][0]==='（')-(b['網頁分類'][0]==='（')||a['網頁分類'].localeCompare(b['網頁分類'],'zh-Hant',{numeric:true})||a['發文日期'].localeCompare(b['發文日期']));
+ const ws=X.utils.json_to_sheet(rows);ws['!cols']=[{wch:10},{wch:28},{wch:70},{wch:46},{wch:12},{wch:8}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'網頁分類對照');
+ const P=idxPending().map(r=>({'發文日期':rocS(r.date),'公文文號':r.no,'主旨摘要':r.title,'Excel頁籤':r.sheet}));const w2=X.utils.json_to_sheet(P.length?P:[{'說明':'沒有待歸檔的公文'}]);w2['!cols']=[{wch:10},{wch:28},{wch:70},{wch:12}];X.utils.book_append_sheet(wb,w2,'待歸檔');
+ const out=X.write(wb,{bookType:'xlsx',type:'array'});await download(`公文分類對照_${today()}.xlsx`,new Uint8Array(out),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('已匯出：網頁分類對照＋待歸檔清單')}catch(e){console.error(e);toast('匯出失敗：'+(e.message||e))}}
 function applyIdx(re){const N=idxNum();let has=0,recl=0;docs().forEach(x=>{if(x.kind!=='doc')return;const r=N.get(numOf(x.no));if(!r)return;has++;const lid=idxLeaf(r);let ch=false;const o=clean(x);
   if(re&&lid&&(!o.cats.length||o.auto)){o.cats=[lid];delete o.auto;o.tags=(o.tags||[]).filter(t=>t!=='可能是附件');recl++;ch=true}
   if(!o.date&&r.date){o.date=r.date;ch=true}if(ch)save(o,1)});return{has,recl,pend:idxPending().length}}
@@ -654,7 +660,7 @@ function render(fromRemote){
     ${IXD?`<button type="button" class="kpi k3" data-st="idx"><span class="kl">待歸檔 <i>›</i></span><b>${idxPending().length}</b><span class="ks">索引中還沒有 PDF</span></button>`:`<button type="button" class="kpi k3" data-idximp="1"><span class="kl">公文索引 <i>＋</i></span><b style="font-size:20px">匯入 Excel</b><span class="ks">用公文彙總找出還沒歸檔的</span></button>`}
     <button type="button" class="kpi k2" data-st="cold"><span class="kl">久未翻閱 <i>›</i></span><b>${nCold}</b><span class="ks">${IM?`超過 ${IM} 個月沒打開`:'提醒已關閉'}</span></button></div>${TC.length?`<div class="tagline"><span class="tlb">標籤</span><div class="tagrowh">${TC.map(([t,n])=>`<button type="button" class="tgs" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>${TCall.length>TC.length?`<button type="button" class="tgall" data-openaside="1">全部 ${TCall.length} ›</button>`:''}</div>`:''}`;
    if(F.st==='idx'){bw.className='bw';const P=idxPending();const sh=[...new Set(P.map(r=>r.sheet))];
-    bw.innerHTML=`<div class="crumb" style="margin-bottom:6px"><button type="button" data-st="all">‹ 首頁</button><span class="note">›</span><b>待歸檔（索引）</b></div><div class="gsum">${IXD?`索引共 ${IXD.rows.length} 筆，其中 <b>${P.length}</b> 筆還沒有 PDF。找到公文檔後直接匯入，文號對得上就會自動歸到設定的小類。來源：${esc(IXD.src)}`:'還沒有匯入索引。'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" data-idximp="1">${IXD?'更新索引（重新匯入 Excel）':'匯入公文索引（Excel）'}</button>${IXD?'<button type="button" data-idxmap="1">調整頁籤對應</button>':''}</div>${sh.length>1?`<div class="bwl" style="margin-bottom:10px"><button type="button" data-ixsh="" aria-pressed="${!F.ixsh}">全部<small>${P.length}</small></button>${sh.map(x=>`<button type="button" data-ixsh="${esc(x)}" aria-pressed="${F.ixsh===x}">${esc(x)}<small>${P.filter(r=>r.sheet===x).length}</small></button>`).join('')}</div>`:''}`}
+    bw.innerHTML=`<div class="crumb" style="margin-bottom:6px"><button type="button" data-st="all">‹ 首頁</button><span class="note">›</span><b>待歸檔（索引）</b></div><div class="gsum">${IXD?`索引共 ${IXD.rows.length} 筆，其中 <b>${P.length}</b> 筆還沒有 PDF。按「複製號碼」去找檔，匯入後這裡會自動消掉。來源：${esc(IXD.src)}`:'還沒有匯入索引。'}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" data-idximp="1">${IXD?'更新索引（重新匯入 Excel）':'匯入公文索引（Excel）'}</button>${IXD?'<button type="button" data-catmap="1">匯出分類對照（Excel）</button>':''}</div>${sh.length>1?`<div class="bwl" style="margin-bottom:10px"><button type="button" data-ixsh="" aria-pressed="${!F.ixsh}">全部<small>${P.length}</small></button>${sh.map(x=>`<button type="button" data-ixsh="${esc(x)}" aria-pressed="${F.ixsh===x}">${esc(x)}<small>${P.filter(r=>r.sheet===x).length}</small></button>`).join('')}</div>`:''}`}
    else if(F.st==='hot'||F.st==='cold'){const hot=F.st==='hot';bw.className='bw';
     bw.innerHTML=`<div class="crumb" style="margin-bottom:6px"><button type="button" data-st="all">‹ 首頁</button><span class="note">›</span><b>${hot?'常用公文':'久未翻閱'}</b></div>
      <div class="gsum">${hot?`近 ${HOT_DAYS} 天在這台裝置打開 ${HOT_MIN} 次以上的公文，依次數排序。常用的可以按 ☆ 標成「與我有關」，或整理成規定卡。`:`超過 ${IM} 個月沒在這台裝置打開過的公文（★ 與我有關、規定卡的依據公文不列入）。`}</div>
@@ -1174,7 +1180,7 @@ async function ingest0(files){files=[...files];
   if(same&&batchIds.has(same.id)){r.buf=null;await addAtt(same.id,f,r);att++;x.att=true;x.dupAtt=true;x.id=same.id;continue}
   if(same){await replaceFile(same.id,f,r);upd++;updIds.add(same.id);mains.push({...x,id:same.id});x.id=same.id;r.buf=null;continue}
   const it={id:nid('d'),kind:'doc',title:'',no:'',date:'',cats:[],tags:[],status:'有效',notes:'',links:[],file:{name:f.name,size:f.size,pages:r.pages,hash:r.hash||'',path:rel(f)},created:Date.now(),...p};delete it.hasSub;
-  await storePdf(it.id,r);r.buf=null;const fcx=fc(x);const ixr=idxNum().get(numOf(it.no));if(ixr){if(!it.date&&ixr.date)it.date=ixr.date;if(ixr.title&&(!it.title||!r.text.trim()||!/主\s*旨/.test(r.text)))it.title=ixr.title}if(fcx){it.cats=[fcx.cat];it.tags=[...new Set([...(it.tags||[]),...fcx.tags])];auto++}else if(ixr&&idxLeaf(ixr)){it.cats=[idxLeaf(ixr)];auto++}else{const sg=suggest(it.title+(ixr?' '+ixr.title:''),r.text,rel(f));it.cats=sg;if(sg.length){it.auto=1;auto++}}
+  await storePdf(it.id,r);r.buf=null;const fcx=fc(x);if(fcx){it.cats=[fcx.cat];it.tags=[...new Set([...(it.tags||[]),...fcx.tags])];auto++}else{const sg=suggest(it.title,r.text,rel(f));it.cats=sg;if(sg.length){it.auto=1;auto++}}
   save(it,1);batchIds.add(it.id);const al=autoLinks(it);if(al){links+=al;save(it,1)}ok++;if(!r.text.trim())noText++;mains.push({...x,id:it.id});x.id=it.id}
  /* 第三輪：附件配對 — ①內文引用的文號 ②檔名開頭相同 ③同資料夾只有一份主公文 ④同資料夾排在它前面的主公文 */
  for(const x of rows.filter(x=>x.att&&x.dupId)){const h=x.hostRow&&x.hostRow.id;if(h&&h!==x.dupId&&byId(h)&&byId(x.dupId)){await mergeInto(x.dupId,h);merged++}}
@@ -1319,7 +1325,7 @@ function settings(){
   <div class="mrow"><span class="mtx"><b>分類份數提醒</b><span class="note">單一分類超過這個數量，會提醒你用「細分助手」拆小。</span></span><select data-set="bigN" style="width:auto">${[50,100,150,200].map(v=>`<option value="${v}" ${BIG_N()===v?'selected':''}>${v} 份</option>`).join('')}</select></div>
   ${(()=>{const LC=leafCounts();const lm=leafMap();const bigs=[...LC].filter(([c,n])=>n>BIG_N()&&lm.has(c)).sort((a,b)=>b[1]-a[1]);return bigs.length?bigs.map(([c,n])=>`<div class="mrow"><span class="mi warn">!</span><span class="mtx"><b>${esc(lm.get(c).l.name)}：${n} 份</b><span class="note">${esc(lm.get(c).g.name)}</span></span><button type="button" data-split="${esc(c)}">細分助手</button></div>`).join(''):'<div class="mrow"><span class="mi ok">✓</span><span class="mtx"><b>每個分類都在 '+BIG_N()+' 份以內</b></span></div>'})()}
  </section>
- <section id="sIdx" class="sect"><h3 class="sh">公文索引</h3><div class="mrow"><span class="mtx"><b>${IXD?`已匯入 ${IXD.rows.length} 筆・待歸檔 ${idxPending().length} 筆`:"還沒有匯入"}</b><span class="note">匯入你的「公文彙總」Excel：沒有 PDF 也能搜尋到文號；之後匯入 PDF 會依文號自動歸到對應小類。只存在這台裝置，備份／同步包會一起帶過去。</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-idximp="1">${IXD?"更新索引":"匯入索引"}</button>${IXD?'<button type="button" data-idxmap="1">調整對應</button><button type="button" data-idxdel="1">移除</button>':""}</span></div></section>
+ <section id="sIdx" class="sect"><h3 class="sh">公文索引</h3><div class="mrow"><span class="mtx"><b>${IXD?`已匯入 ${IXD.rows.length} 筆・待歸檔 ${idxPending().length} 筆`:"還沒有匯入"}</b><span class="note">匯入你的「公文彙總」Excel，用來勾稽還沒歸檔的公文、沒有 PDF 也能搜尋到文號。不影響網頁分類。「匯出分類對照」可產生依網頁分類整理的 Excel，方便回頭整理公文彙總。</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-idximp="1">${IXD?"更新索引":"匯入索引"}</button>${IXD?'<button type="button" data-catmap="1">匯出分類對照</button><button type="button" data-idxdel="1">移除</button>':""}</span></div></section>
  <section id="sMaint" class="sect"><h3 class="sh">空間與維護</h3><div id="mt"><div class="note">計算中…</div></div></section>
  <div class="note" id="sVer" style="margin-bottom:14px">目前版本 <b style="color:var(--ink)">${VER}</b>（${CHANGELOG[0][1]}）<details style="margin-top:6px"><summary style="cursor:pointer;min-height:36px;display:flex;align-items:center">版本紀錄</summary>${CHANGELOG.map(([v,d,t])=>`<div style="padding:4px 0;border-top:1px solid var(--line)"><b style="color:var(--ink)">${v}</b> · ${d}<br>${t}</div>`).join('')}</details></div>
  <h3 id="sTax" class="sh">分類架構</h3><p class="note">部門 → 大類 → 小類。關鍵字用「|」分隔，匯入 PDF 時命中就自動建議該小類。改名不影響已分類的公文。</p>
@@ -1483,7 +1489,7 @@ async function exportPack(mode,say){
  const tomb=LS.get('gwm.tomb',[]).filter(x=>mode!=='sync'||x.t>ls);
  const label={full:'完整備份',data:'資料備份',sync:'同步包'}[mode];
  let part=1,cur={files:{}},size=0,fileCount=0;const head={app:'gwm',v:2,appVer:VER,type:mode,set,exported:new Date().toString()};
- const flush=async last=>{const o={...head,part,last:!!last,...cur};if(part===1){o.items=sel;o.tomb=tomb;if(IXD&&(mode!=='sync'||IXD.t>ls)){o.idx=IXD;o.idxMap=idxMapGet()}}
+ const flush=async last=>{const o={...head,part,last:!!last,...cur};if(part===1){o.items=sel;o.tomb=tomb;if(IXD&&(mode!=='sync'||IXD.t>ls)){o.idx=IXD}}
   const name=`公文管理器_${label}_${today()}${(last&&part===1)?'':`_第${part}份${last?'（最後）':''}`}.json`;say&&say(`下載第 ${part} 份…`);
   const ok=await download(name,JSON.stringify(o));if(!ok)throw new Error('無法下載');part++;cur={files:{}};size=0;await new Promise(r=>setTimeout(r,800))};
  for(let i=0;i<keys.length;i++){const k=keys[i];say&&say(`打包 PDF ${i+1}/${keys.length}`);const bl=await idb.get('pdf',k);if(!bl)continue;const e={pdf:await b64(bl),txt:TXT.get(k)||''};
@@ -1571,9 +1577,9 @@ $('#bFilt').onclick=()=>$('#aside').classList.add('open');
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({home:goHome,add:()=>canDir?$('#fDir').click():$('#fIn').click(),card:newCard,filt:()=>$('#aside').classList.add('open'),menu:settings})[b.dataset.act]());
 $('#bCloseA').onclick=()=>$('#aside').classList.remove('open');
 document.addEventListener('click',e=>{const dl=e.target.closest('[data-idxdel]');if(dl){confirmBox('移除公文索引？已匯入的 PDF 和分類都不受影響。',()=>{IXD=null;localStorage.removeItem('gwm.idx');document.querySelectorAll('.modal').forEach(m=>m.remove());render();toast('已移除索引')});return}
- const ix=e.target.closest('[data-idximp],[data-idxmap],[data-copy],[data-ixsh]');if(ix){e.preventDefault();
+ const ix=e.target.closest('[data-idximp],[data-catmap],[data-copy],[data-ixsh]');if(ix){e.preventDefault();
+  if(ix.dataset.catmap){exportCatMap();return}
   if(ix.dataset.idximp){$('#fIdx').click();return}
-  if(ix.dataset.idxmap){if(IXD)idxDialog(IXD.rows,IXD.src);return}
   if(ix.dataset.copy){const v=ix.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('已複製 '+v+'，可到檔案搜尋')).catch(()=>{prompt('複製這個號碼',v)});return}
   if(ix.dataset.ixsh!==undefined){F.ixsh=ix.dataset.ixsh||null;F.lim=80;render();return}}
  const oa=e.target.closest('[data-openaside]');if(oa){$('#aside').classList.add('open');return}const tg=e.target.closest('[data-tag]');if(tg&&!tg.closest('#impRep')){e.preventDefault();e.stopPropagation();const v=tg.dataset.tag;F.tag=F.tag===v?null:v;F.lim=80;if(F.tag){F.st='all'}document.querySelectorAll('.modal,.drawer.open').forEach(m=>{if(m.id==='dr')m.classList.remove('open')});$('#dr')?.classList.remove('open');$('#aside').classList.remove('open');render();$('#lt').scrollIntoView({behavior:'smooth',block:'start'});return}
