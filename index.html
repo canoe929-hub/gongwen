@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v4.0.1">
+<meta name="version" content="v4.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -241,6 +241,37 @@ button.mini{min-height:30px;font-size:13px;padding:0 8px;color:var(--teal)}
 .ixm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute)}.ixs{padding:1px 8px;border-radius:999px;background:color-mix(in srgb,#a08fb8 25%,transparent);color:var(--ink)}.ixb{margin-left:auto;font-size:11px;color:#a08fb8;font-weight:700}
 .ixn{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}.ixn .mini{margin-left:auto}
 .ixmap{display:grid;gap:6px;max-height:46vh;overflow:auto;padding-right:4px}.ixmap label{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,2fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ixmap label>span{display:grid;min-width:0}.modal>div{min-width:0}.ixmap,.ixmap label{min-width:0}.ixmap select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+.cvtab{border-color:#c9a86a!important;color:#c9a86a}.cvtab small{opacity:.8;margin-left:2px}.cvtab i{font-style:normal;margin-left:6px;background:var(--claret);color:var(--bg);border-radius:999px;padding:0 7px;font-size:11px;font-weight:700}
+body.cvon{overflow:hidden}body.cvon .mbar,body.cvon .fab{display:none!important}
+.cvwrap{position:fixed;inset:0;z-index:35;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.cvbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}.cvbar h2{margin:0;font-size:19px}.cvbar .sp{flex:1}
+.cvback{min-height:38px;border-radius:999px}.cvbar button{white-space:nowrap}.cvbar h2{white-space:nowrap}
+@media(max-width:600px){.cvw{display:none}.cvtools{flex-wrap:wrap!important}.cvtools input{flex:1 1 100%!important}.cvtools select{flex:1!important;max-width:none!important}.cvbody>p.note{font-size:12.5px}}
+.cvbody{max-width:1100px;margin:0 auto;padding:14px 16px}
+.cvfil{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding-bottom:2px}.cvfil::-webkit-scrollbar{display:none}.cvfil button{flex:none;min-height:36px;border-radius:999px;padding:0 13px;font-size:14px;display:inline-flex;gap:6px;align-items:center}.cvfil small{color:var(--teal);font-weight:700}.cvfil button[aria-pressed=true]{background:var(--teal);color:var(--bg);border-color:var(--teal)}.cvfil button[aria-pressed=true] small{color:var(--bg)}.cvfil .warn small{color:var(--claret)}
+.cvg .dot{width:9px;height:9px;border-radius:50%;background:var(--ac,var(--teal));display:inline-block}
+.cvtools{display:flex;gap:8px;align-items:center;margin:6px 0 14px}.cvtools input{flex:1;min-width:0}.cvtools select{max-width:150px}
+.cvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.cvc{--ac:var(--teal);position:relative;display:grid;gap:7px;align-content:start;text-align:left;padding:14px 14px 12px 19px;border-radius:16px;border:1px solid var(--line);background:var(--card);min-height:150px;cursor:pointer;overflow:hidden;transition:transform .15s,border-color .15s}
+.cvc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--ac)}.cvc:hover{transform:translateY(-2px);border-color:var(--ac)}.cvc:active{transform:scale(.98)}
+.cvtop{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cvcat{font-size:12px;font-weight:700;color:var(--ac,var(--teal))}.cvcat.none{color:var(--mute)}
+.cvb{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--teal) 22%,transparent)}.cvb.red{background:color-mix(in srgb,var(--claret) 25%,transparent);color:var(--claret)}
+.cvc b{font-size:16px;line-height:1.4}.cvsum{font-size:13.5px;line-height:1.6;color:var(--ink);opacity:.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cvsum i{color:var(--mute)}
+.cvft{font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:7px;margin-top:auto}
+.cvread{position:fixed;inset:0;z-index:3;background:#0007;display:flex;align-items:flex-end;justify-content:center}
+.cvpanel{--ac:var(--teal);width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;border-top:5px solid var(--ac);padding:14px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.cvread{align-items:center}.cvpanel{border-radius:20px}}
+.cvph{display:flex;align-items:center;gap:8px}.cvph button{margin-left:auto}
+.cvpanel h3,.cvflash h3{font-size:21px;line-height:1.4;margin:8px 0 12px}
+.cvsec{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}.cvsec>span{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.05em}.cvsec>div{font-size:15px;line-height:1.75}
+.cvsec.main>div{font-size:17px;font-weight:600;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ac) 16%,transparent)}
+.cvsrc{display:block;width:100%;text-align:left;min-height:0;padding:8px 10px;margin:4px 0;border-radius:10px;font-size:14px}.cvsrc em{font-style:normal;color:var(--claret);font-size:12px}
+.cvwarn{padding:10px 12px;border-radius:12px;border:1px solid var(--claret);font-size:13.5px;margin-bottom:6px}
+.cvfoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.cvfoot .sp{flex:1}
+.cvprog{height:4px;background:var(--line)}.cvprog i{display:block;height:100%;background:var(--teal);transition:width .3s}
+.cvflash{--ac:var(--teal);max-width:720px;margin:10px auto 0;padding:20px;border-radius:20px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--ac)}.cvshow{width:100%;min-height:52px;font-size:17px}
+.cvans{max-width:720px;margin:14px auto 0;display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.cvans button{min-height:62px;display:grid;gap:2px;font-size:17px;border-radius:16px}.cvans small{font-size:11.5px;opacity:.8;font-weight:400}
+.cvdone{text-align:center;padding:40px 10px;display:grid;gap:8px;justify-items:center}.cvdone b{font-size:56px;color:var(--teal)}
 .kpis{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px;margin:0 0 18px}
 .kpi{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);min-height:104px;position:relative;overflow:hidden}
 .kpi .kl{font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:4px}.kpi .kl i{font-style:normal;margin-left:auto;font-size:18px;line-height:1;opacity:.6}
@@ -379,6 +410,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v4.1','2026-12-22','規定卡頁籤：卡片牆（依分類上色、可篩選該複習／待更新／沒依據／沒內容、搜尋與排序）、點卡片閱讀全文與依據公文、間隔複習模式（記得了→3、7、14、30…天後再出現）'],
  ['v4.0.1','2026-12-15','公文索引改為純勾稽用：不再影響網頁分類與公文內容；新增「匯出分類對照」，產生依網頁分類整理的 Excel＋待歸檔清單'],
  ['v4.0','2026-12-15','公文索引：匯入你的「公文彙總」Excel，每個頁籤對應一個小類；首頁「待歸檔」列出還沒有 PDF 的公文；搜尋時索引也一起找（可複製號碼去電腦找檔）；匯入 PDF 依文號自動歸位、補日期與主旨'],
  ['v3.12.2','2026-12-14','首頁標籤精簡成一行：只列最常用的 8 個短標籤，可左右滑；其餘在「全部 ›」（篩選側欄）'],
@@ -520,6 +552,70 @@ function applyIdx(re){const N=idxNum();let has=0,recl=0;docs().forEach(x=>{if(x.
   if(re&&lid&&(!o.cats.length||o.auto)){o.cats=[lid];delete o.auto;o.tags=(o.tags||[]).filter(t=>t!=='可能是附件');recl++;ch=true}
   if(!o.date&&r.date){o.date=r.date;ch=true}if(ch)save(o,1)});return{has,recl,pend:idxPending().length}}
 async function pickIndexFile(f){if(!f)return;try{toast('讀取索引中…');const rows=await readIndexXlsx(f);if(!rows.length)return toast('這個檔案裡找不到「文號」欄，確認是公文彙總的 Excel');idxDialog(rows,f.name)}catch(e){console.error(e);toast('讀不到這個 Excel：'+(e.message||e))}}
+/* ===== 規定卡頁：卡片牆＋複習（間隔複習）＋整理 ===== */
+const RV_DAYS=[1,3,7,14,30,60,120];
+const cvCards=()=>docs().filter(x=>x.kind==='card'&&!x.sample);
+const cvIsDue=c=>!c.rv||!c.rv.next||c.rv.next<=today();
+const cvDue=()=>cvCards().filter(cvIsDue);
+const cvState={f:'all',g:'',q:'',sort:'due',open:null,mode:'wall',queue:[],qi:0,shown:false,done:0};
+function cvOpen(mode){cvState.mode=mode||'wall';cvState.open=null;let v=document.getElementById('cardsv');if(!v){v=document.createElement('div');v.id='cardsv';v.className='cvwrap';document.body.append(v);v.addEventListener('click',cvClick);v.addEventListener('input',e=>{if(e.target.id==='cvQ'){cvState.q=e.target.value;cvDraw(true)}})}document.body.classList.add('cvon');cvDraw()}
+function cvClose(){const v=document.getElementById('cardsv');if(!v)return;v.remove();document.body.classList.remove('cvon');render()}
+function cvColor(){const PAL=['#7f9cb3','#a08fb8','#86ab95','#c0957f','#a9a274','#7fa9b0','#b58aa0','#94a3c4','#9fae7f','#b9a07a'];const m=new Map();tax().depts.forEach((d,di)=>d.groups.forEach((g,gi)=>m.set(g.id,PAL[(gi+di*3)%PAL.length])));return m}
+function cvSecHTML(c){const sec=c.sec||{};const parts=SEC.filter(([k])=>(sec[k]||'').trim()).map(([k,lab])=>`<div class="cvsec ${k==='c'?'main':''}"><span>${esc(lab)}</span><div>${esc(sec[k]).replace(/\n/g,'<br>')}</div></div>`).join('');
+ const notes=(c.notes||'').trim()?`<div class="cvsec"><span>筆記</span><div>${esc(c.notes).replace(/\n/g,'<br>')}</div></div>`:'';return parts+notes||'<div class="note">這張卡還沒有內容，按「編輯」補上。</div>'}
+function cvMeta(c,lm,ac){const m=c.cats.map(x=>lm.get(x)).filter(Boolean)[0];const basis=(c.links||[]).filter(l=>l.rel==='依據').map(l=>byId(l.id)).filter(Boolean);const st=stale(c);
+ return{m,basis,st,col:m?ac.get(m.g.id):'var(--line)'}}
+function cvFiltered(){const lm=leafMap();const q=(cvState.q||'').trim().toLowerCase();let L=cvCards();
+ if(cvState.f==='due')L=L.filter(cvIsDue);if(cvState.f==='stale')L=L.filter(c=>stale(c).length);if(cvState.f==='nob')L=L.filter(c=>!(c.links||[]).some(l=>l.rel==='依據'&&byId(l.id)));if(cvState.f==='empty')L=L.filter(c=>!Object.values(c.sec||{}).some(v=>(v||'').trim())&&!(c.notes||'').trim());
+ if(cvState.g)L=L.filter(c=>c.cats.some(x=>lm.get(x)?.g.id===cvState.g));
+ if(q)L=L.filter(c=>(c.title+' '+Object.values(c.sec||{}).join(' ')+' '+(c.notes||'')+' '+(c.tags||[]).join(' ')).toLowerCase().includes(q));
+ const k=c=>c.rv&&c.rv.next||'0000';const S2={due:(a,b)=>k(a).localeCompare(k(b)),upd:(a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0),title:(a,b)=>a.title.localeCompare(b.title,'zh-Hant'),cat:(a,b)=>{const ga=lm.get(a.cats[0]),gb=lm.get(b.cats[0]);return((ga?.g.code||'~')+(ga?.l.name||'')).localeCompare((gb?.g.code||'~')+(gb?.l.name||''),'zh-Hant',{numeric:true})}};return L.sort(S2[cvState.sort]||S2.due)}
+function cvDraw(onlyList){const v=document.getElementById('cardsv');if(!v)return;const lm=leafMap();const ac=cvColor();const all=cvCards();
+ if(cvState.mode==='review')return cvDrawReview(v,lm,ac);
+ const L=cvFiltered();const cnt={all:all.length,due:all.filter(cvIsDue).length,stale:all.filter(c=>stale(c).length).length,nob:all.filter(c=>!(c.links||[]).some(l=>l.rel==='依據'&&byId(l.id))).length,empty:all.filter(c=>!Object.values(c.sec||{}).some(x=>(x||'').trim())&&!(c.notes||'').trim()).length};
+ const groups=new Map();all.forEach(c=>{const m=lm.get(c.cats[0]);if(m)groups.set(m.g.id,{g:m.g,n:(groups.get(m.g.id)?.n||0)+1})});
+ const card=c=>{const x=cvMeta(c,lm,ac);const due=cvIsDue(c);return `<button type="button" class="cvc" style="--ac:${x.col}" data-cvopen="${esc(c.id)}"><span class="cvtop">${x.m?`<span class="cvcat">${esc((x.m.g.code?x.m.g.code+' ':'')+x.m.l.name)}</span>`:'<span class="cvcat none">未分類</span>'}${x.st.length?'<span class="cvb red">待更新</span>':''}${due?'<span class="cvb">該複習</span>':''}</span><b>${esc(c.title)}</b><span class="cvsum">${esc((c.sec?.c||c.notes||'').trim().slice(0,90))||'<i>（還沒寫結論）</i>'}</span><span class="cvft">依據 ${x.basis.length} 份・${c.rv?.last?'上次複習 '+roc(new Date(c.rv.last).toISOString().slice(0,10)):'還沒複習過'}</span></button>`};
+ const listHTML=L.length?`<div class="cvgrid">${L.map(card).join('')}</div>`:`<div class="empty">${all.length?'沒有符合的規定卡':'還沒有規定卡。打開一份公文，按「由此建立規定卡」就能開始。'}</div>`;
+ if(onlyList){const g=v.querySelector('#cvList');if(g){g.innerHTML=listHTML;v.querySelector('#cvN').textContent=L.length+' 張';return}}
+ const F2=[['all','全部'],['due','該複習'],['stale','待更新'],['nob','沒有依據'],['empty','沒內容']];
+ v.innerHTML=`<div class="cvbar"><button type="button" class="cvback" data-cvx>‹<span class="cvw"> 返回</span></button><h2>規定卡</h2><span class="sp"></span><button type="button" class="pri" data-cvrev ${cnt.due?'':'disabled'}>開始複習${cnt.due?` ${cnt.due}`:''}</button><button type="button" data-cvnew>＋<span class="cvw"> 新卡</span></button></div>
+  <div class="cvbody"><p class="note" style="margin:0 0 10px">${cnt.all} 張規定卡。複習時按「記得了」會越隔越久再出現（3、7、14、30、60…天），按「再看一次」明天再出現，「待更新」是依據的公文已被取代。</p>
+  <div class="cvfil">${F2.map(([k,n])=>`<button type="button" data-cvf="${k}" aria-pressed="${cvState.f===k}" class="${k==='stale'&&cnt.stale?'warn':''}">${n}<small>${cnt[k]}</small></button>`).join('')}</div>
+  ${groups.size>1?`<div class="cvfil cvg"><button type="button" data-cvg="" aria-pressed="${!cvState.g}">全部分類</button>${[...groups.values()].sort((a,b)=>(a.g.code||'~').localeCompare(b.g.code||'~','en',{numeric:true})).map(({g,n})=>`<button type="button" data-cvg="${esc(g.id)}" aria-pressed="${cvState.g===g.id}" style="--ac:${ac.get(g.id)}"><i class="dot"></i>${esc(g.code||g.name)}<small>${n}</small></button>`).join('')}</div>`:''}
+  <div class="cvtools"><input id="cvQ" type="search" placeholder="搜尋規定卡標題、內容、筆記…" value="${esc(cvState.q)}"><select id="cvSort">${[['due','該複習的優先'],['upd','最近更新'],['cat','依分類'],['title','依標題']].map(([k,n])=>`<option value="${k}" ${cvState.sort===k?'selected':''}>${n}</option>`).join('')}</select><span id="cvN" class="note">${L.length} 張</span></div>
+  <div id="cvList">${listHTML}</div></div>
+  ${cvState.open?cvReader(byId(cvState.open),lm,ac):''}`;
+ const so=v.querySelector('#cvSort');if(so)so.onchange=e=>{cvState.sort=e.target.value;cvDraw(true)}}
+function cvReader(c,lm,ac){if(!c)return'';const x=cvMeta(c,lm,ac);
+ return `<div class="cvread" data-cvrbg><div class="cvpanel" style="--ac:${x.col}"><div class="cvph"><span class="cvcat">${x.m?esc((x.m.d.code?x.m.d.code+' ':'')+x.m.d.name+' › '+(x.m.g.code?x.m.g.code+' ':'')+x.m.g.name+' › '+x.m.l.name):'未分類'}</span><button type="button" data-cvrx>關閉</button></div>
+  <h3>${esc(c.title)}</h3>${x.st.length?`<div class="cvwarn">依據的公文已被取代：${x.st.map(s=>esc(s.old.title.slice(0,30))+(s.nw?' → '+esc(s.nw.title.slice(0,30)):'')).join('；')}。內容可能要更新。</div>`:''}
+  ${cvSecHTML(c)}
+  <div class="cvsec"><span>依據公文</span><div>${x.basis.length?x.basis.map(d=>`<button type="button" class="cvsrc" data-cvdoc="${esc(d.id)}">${esc(roc(d.date)||'')} ${esc(d.title.slice(0,60))}${d.status!=='有效'?` <em>${esc(d.status)}</em>`:''}</button>`).join(''):'<span class="note">還沒連結依據公文</span>'}</div></div>
+  <div class="cvfoot"><span class="note">${c.rv?.last?`上次複習 ${roc(new Date(c.rv.last).toISOString().slice(0,10))}・下次 ${roc(c.rv.next)}`:'還沒複習過'}</span><span class="sp"></span><button type="button" data-cvok="${esc(c.id)}">✓ 已複習</button><button type="button" class="pri" data-cvedit="${esc(c.id)}">編輯</button></div></div></div>`}
+function cvMark(id,good){const c=byId(id);if(!c)return;const o=clean(c);const n=good?Math.min((o.rv?.n||0)+1,RV_DAYS.length-1):0;const days=good?RV_DAYS[n]:1;const nx=new Date(Date.now()+days*864e5).toISOString().slice(0,10);o.rv={n,last:Date.now(),next:nx};save(o,1);return days}
+function cvDrawReview(v,lm,ac){const Q=cvState.queue;const c=byId(Q[cvState.qi]);
+ if(!c){v.innerHTML=`<div class="cvbar"><button type="button" class="cvback" data-cvwall>‹ 卡片牆</button><h2>複習完成</h2></div><div class="cvbody"><div class="cvdone"><b>${cvState.done}</b><span>張已複習</span><p class="note">下次該複習時，「規定卡」頁籤上會出現數字提醒。</p><button type="button" class="pri" data-cvwall>回到卡片牆</button></div></div>`;return}
+ const x=cvMeta(c,lm,ac);
+ v.innerHTML=`<div class="cvbar"><button type="button" class="cvback" data-cvwall>‹ 結束複習</button><h2>複習 ${cvState.qi+1} / ${Q.length}</h2></div><div class="cvprog"><i style="width:${Math.round(cvState.qi/Q.length*100)}%"></i></div>
+  <div class="cvbody"><div class="cvflash" style="--ac:${x.col}"><span class="cvcat">${x.m?esc((x.m.g.code?x.m.g.code+' ':'')+x.m.l.name):'未分類'}</span><h3>${esc(c.title)}</h3>
+  ${cvState.shown?cvSecHTML(c)+(x.basis.length?`<div class="cvsec"><span>依據公文</span><div>${x.basis.map(d=>`<button type="button" class="cvsrc" data-cvdoc="${esc(d.id)}">${esc(roc(d.date)||'')} ${esc(d.title.slice(0,60))}</button>`).join('')}</div></div>`:''):`<p class="note" style="margin:18px 0">先想一想：這條規定的結論、適用條件和例外是什麼？</p><button type="button" class="pri cvshow" data-cvshow>顯示內容</button>`}
+  </div>${cvState.shown?`<div class="cvans"><button type="button" data-cvagain>再看一次<small>明天再出現</small></button><button type="button" class="pri" data-cvgood>記得了<small>${RV_DAYS[Math.min((c.rv?.n||0)+1,RV_DAYS.length-1)]} 天後再複習</small></button></div><div style="text-align:center;margin-top:10px"><button type="button" class="mini" data-cvedit="${esc(c.id)}">發現要修改？編輯這張卡</button></div>`:''}</div>`}
+function cvClick(e){const t=e.target.closest('[data-cvx],[data-cvf],[data-cvg],[data-cvopen],[data-cvrx],[data-cvrbg],[data-cvok],[data-cvedit],[data-cvdoc],[data-cvrev],[data-cvwall],[data-cvshow],[data-cvgood],[data-cvagain],[data-cvnew]');if(!t)return;const d=t.dataset;
+ if(d.cvrbg!==undefined&&e.target!==t)return;
+ if(d.cvx!==undefined){cvClose();return}
+ if(d.cvf){cvState.f=d.cvf;cvDraw();return}
+ if(d.cvg!==undefined){cvState.g=d.cvg;cvDraw();return}
+ if(d.cvopen){cvState.open=d.cvopen;markOpen(d.cvopen);cvDraw();return}
+ if(d.cvrx!==undefined||d.cvrbg!==undefined){cvState.open=null;cvDraw();return}
+ if(d.cvok){const n=cvMark(d.cvok,true);cvState.open=null;toast(`已記錄，${n} 天後再複習`);cvDraw();return}
+ if(d.cvedit){openItem(d.cvedit);return}
+ if(d.cvdoc){openItem(d.cvdoc);return}
+ if(d.cvnew!==undefined){newCard();return}
+ if(d.cvrev!==undefined){const L=cvFiltered().filter(cvIsDue);cvState.queue=(L.length?L:cvDue()).map(c=>c.id);cvState.qi=0;cvState.shown=false;cvState.done=0;cvState.mode='review';cvDraw();return}
+ if(d.cvwall!==undefined){cvState.mode='wall';cvDraw();return}
+ if(d.cvshow!==undefined){cvState.shown=true;markOpen(cvState.queue[cvState.qi]);cvDraw();return}
+ if(d.cvgood!==undefined||d.cvagain!==undefined){cvMark(cvState.queue[cvState.qi],d.cvgood!==undefined);cvState.done++;cvState.qi++;cvState.shown=false;cvDraw();v_scrollTop();return}}
+function v_scrollTop(){const v=document.getElementById('cardsv');if(v)v.scrollTop=0}
 function tagCounts(){const m=new Map();docs().forEach(x=>(x.tags||[]).forEach(t=>m.set(t,(m.get(t)||0)+1)));return m}
 function view(){view._hot=null;view._cold=null;
  const all=docs();const src=all.length?all:SAMPLE;const lm=leafMap();
@@ -634,7 +730,7 @@ function splitDialog(leafId){const lm=leafMap();const L=lm.get(leafId);if(!L)ret
 function render(fromRemote){
  const T=tax();const lm=leafMap();const all=docs();const src=all.length?all:SAMPLE;
  if(F.dept!=='all'&&!T.depts.some(d=>d.id===F.dept))F.dept='all';
- $('#tabs').innerHTML=[['all','全部']].concat(T.depts.map(d=>[d.id,(d.code?d.code+' ':'')+d.name])).map(([id,n])=>`<button type="button" data-dept="${esc(id)}" aria-pressed="${F.dept===id}">${esc(n)}</button>`).join('')+`<button type="button" id="bAddDept" title="新增部門">＋ 部門</button>`;
+ $('#tabs').innerHTML=[['all','全部']].concat(T.depts.map(d=>[d.id,(d.code?d.code+' ':'')+d.name])).map(([id,n])=>`<button type="button" data-dept="${esc(id)}" aria-pressed="${F.dept===id}">${esc(n)}</button>`).join('').replace('</button>',`</button><button type="button" class="cvtab" data-cardsv="1">規定卡 <small>${cvCards().length}</small>${(()=>{const d=cvDue().length;return d?`<i>${d}</i>`:''})()}</button>`)+`<button type="button" id="bAddDept" title="新增部門">＋ 部門</button>`;
  const depts=F.dept==='all'?T.depts:T.depts.filter(d=>d.id===F.dept);
  $('#qs').innerHTML=depts.flatMap(d=>d.groups.filter(g=>g.q).map(g=>`<button type="button" data-grp="${esc(g.id)}" aria-pressed="${F.grp===g.id&&!F.leaf}">${esc(g.q)}</button>`)).join('');
  const cnt=f=>src.filter(f).length;
@@ -655,7 +751,7 @@ function render(fromRemote){
    const mStart=new Date();mStart.setDate(1);mStart.setHours(0,0,0,0);const nNew=D0.filter(x=>(x.created||0)>=+mStart).length;const nCard=all.filter(x=>x.kind==='card').length;
    const TCall=[...tagCounts()].filter(x=>!['可能是附件','待細分'].includes(x[0]));const goodTag=t=>t.length<=10&&!/^[-－#《〈(（\d]/.test(t)&&!/[，。,]/.test(t);const TC=TCall.filter(([t,n])=>goodTag(t)).sort((a,b)=>b[1]-a[1]).slice(0,8);
    const stats=`<div class="kpis">
-    <div class="kpi k0"><span class="kl">館藏公文</span><b>${D0.length}</b><span class="ks">${nNew?`本月新增 ${nNew} 份`:'本月尚無新增'}${nCard?`・規定卡 ${nCard} 張`:''}</span></div>
+    <div class="kpi k0"><span class="kl">館藏公文</span><b>${D0.length}</b><span class="ks">${nNew?`本月新增 ${nNew} 份`:'本月尚無新增'}${nCard?`・<a href="#" data-cardsv="1" style="color:inherit">規定卡 ${nCard} 張 ›</a>`:''}</span></div>
     <button type="button" class="kpi k1" data-st="hot"><span class="kl">常用公文 <i>›</i></span><b>${nHot}</b><span class="ks">${nHot?`近 ${HOT_DAYS} 天打開 ${HOT_MIN} 次以上`:'打開公文時會自動累積'}</span></button>
     ${IXD?`<button type="button" class="kpi k3" data-st="idx"><span class="kl">待歸檔 <i>›</i></span><b>${idxPending().length}</b><span class="ks">索引中還沒有 PDF</span></button>`:`<button type="button" class="kpi k3" data-idximp="1"><span class="kl">公文索引 <i>＋</i></span><b style="font-size:20px">匯入 Excel</b><span class="ks">用公文彙總找出還沒歸檔的</span></button>`}
     <button type="button" class="kpi k2" data-st="cold"><span class="kl">久未翻閱 <i>›</i></span><b>${nCold}</b><span class="ks">${IM?`超過 ${IM} 個月沒打開`:'提醒已關閉'}</span></button></div>${TC.length?`<div class="tagline"><span class="tlb">標籤</span><div class="tagrowh">${TC.map(([t,n])=>`<button type="button" class="tgs" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>${TCall.length>TC.length?`<button type="button" class="tgall" data-openaside="1">全部 ${TCall.length} ›</button>`:''}</div>`:''}`;
@@ -693,6 +789,7 @@ function render(fromRemote){
       <div class="bwl" ${!F.leaf&&ls.length?'hidden':''}><button type="button" data-grp="${esc(G.id)}" aria-pressed="${!F.leaf}" data-gall="1">全部<small>${L.length}</small></button>${ls.map(([l,c])=>`<button type="button" class="${c?'':'z'}" data-leaf="${esc(l.id)}" data-grp="${esc(G.id)}" aria-pressed="${F.leaf===l.id}">${esc(l.name)}<small>${c}</small></button>`).join('')}</div></div>${!ls.length&&FE?`<div class="bwg" style="margin-top:10px"><button type="button" class="bwc addc lc" data-fa="addLeaf" data-fid="${esc(G.id)}">＋ 新增小類</button></div>`:''}${!F.leaf&&ls.length?`<div class="bwd" style="cursor:default"><b>小類</b><span>${ls.length} 個・點進去只看那一類</span><span class="ln"></span></div><div class="bwg">${ls.map(lcard).join('')}${FE?`<button type="button" class="bwc addc lc" data-fa="addLeaf" data-fid="${esc(G.id)}">＋ 新增小類</button>`:''}</div><div class="bwd" style="cursor:default;margin-top:18px"><b>這個大類的全部公文</b><span class="ln"></span></div>`:''}`;
      const sel=bw.querySelector('.bwl [aria-pressed=true]');if(sel&&sel.scrollIntoView&&!sel.dataset.gall)requestAnimationFrame(()=>sel.scrollIntoView({block:'nearest',inline:'center'}))}}}}
  if(importReport._draw)setTimeout(importReport._draw,0);
+ if(document.getElementById('cardsv')&&cvState.mode==='wall')setTimeout(()=>cvDraw(),0);
  setTimeout(()=>{const lm=leafMap();const box=$('#idxv');if(!box)return;const tsx=terms();const P=IXD?idxPending():[];const hay=r=>(r.date+' '+roc(r.date)+' '+r.no+' '+r.title+' '+r.sheet).toLowerCase();
   const fil=P.filter(r=>(!F.ixsh||F.st!=='idx'||r.sheet===F.ixsh)&&tsx.every(t=>hay(r).includes(t))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   if(F.st==='idx'){$('#list').innerHTML='';$('#lc').textContent=`${fil.length} 筆`;box.innerHTML=fil.length?fil.slice(0,F.lim).map(r=>idxRowHTML(r,lm)).join('')+(fil.length>F.lim?`<button type="button" class="more" data-more>再顯示 80 筆（還有 ${fil.length-F.lim}）</button>`:''):`<div class="empty">${IXD?'全部都有 PDF 了，或沒有符合的':'還沒有匯入索引'}</div>`}
@@ -1505,6 +1602,7 @@ function sanitize(r){if(!r||!ID(r.id))return null;if(r.kind==='tax'){if(!Array.i
  if(!['doc','card'].includes(r.kind))return null;const fl=f=>f&&typeof f==='object'?{name:S(f.name).slice(0,200),size:N(f.size),pages:N(f.pages),hash:/^[0-9a-f]{0,64}$/.test(f.hash||'')?f.hash||'':'',...(f.replaced?{replaced:N(f.replaced)}:{})}:null;
  const o={id:r.id,kind:r.kind,title:S(r.title).slice(0,300),no:S(r.no).slice(0,80),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:'',cats:(r.cats||[]).map(ID).filter(Boolean),tags:(r.tags||[]).map(S).filter(Boolean).slice(0,30),status:STATUS.includes(r.status)?r.status:'有效',notes:S(r.notes),
   links:(r.links||[]).filter(l=>l&&ID(l.id)&&['相關','取代','延續','依據'].includes(l.rel)).map(l=>({id:l.id,rel:l.rel,...(l.why?{why:S(l.why).slice(0,300)}:{}),...(l.auto?{auto:1}:{})})),file:fl(r.file),created:N(r.created),updated:N(r.updated)};
+ if(r.rv&&typeof r.rv==='object')o.rv={n:Math.min(20,N(r.rv.n)),last:N(r.rv.last),next:/^\d{4}-\d{2}-\d{2}$/.test(r.rv.next)?r.rv.next:''};
  if(r.prevFile)o.prevFile=fl(r.prevFile);if(r.origFile&&ID(r.origFile.key))o.origFile={key:r.origFile.key,name:S(r.origFile.name).slice(0,200),size:N(r.origFile.size),type:S(r.origFile.type).slice(0,120)};if(Array.isArray(r.atts))o.atts=r.atts.filter(a=>a&&ID(a.key)).map(a=>({key:a.key,name:S(a.name).slice(0,200),size:N(a.size),pages:N(a.pages),hash:/^[0-9a-f]{0,64}$/.test(a.hash||'')?a.hash||'':'',t:N(a.t),...(a.orig&&ID(a.orig.key)?{orig:{key:a.orig.key,name:S(a.orig.name).slice(0,200),size:N(a.orig.size),type:S(a.orig.type).slice(0,120)}}:{})}));
  if(r.sec&&typeof r.sec==='object'){o.sec={};for(const k of ['c','cond','ex','tip','qa'])if(r.sec[k])o.sec[k]=S(r.sec[k])}if(r.star)o.star=true;if(r.keep)o.keep=true;if(r.lrn&&typeof r.lrn==='object'){o.lrn={};for(const[k,v]of Object.entries(r.lrn))if(ID(k))o.lrn[k]=S(v).slice(0,20)}if(r.auto)o.auto=1;return o}
 async function importPack(text){const j=JSON.parse(text);if(j.app!=='gwm')throw 0;j.items=(j.items||[]).map(sanitize).filter(Boolean);j.tomb=(j.tomb||[]).filter(t=>t&&ID(t.id)).map(t=>({id:t.id,t:N(t.t)}));if(j.files&&typeof j.files==='object'){const ff={};for(const[k,v]of Object.entries(j.files))if(ID(k)&&v&&typeof v==='object')ff[k]={pdf:typeof v.pdf==='string'?v.pdf:'',txt:S(v.txt||'').slice(0,2e6)};j.files=ff}let n=0,f=0,d=0;const merged=new Set(),repl=new Set();
@@ -1567,7 +1665,7 @@ $('#fDir').onchange=e=>{ingest(e.target.files);e.target.value=''};
 $('#bMenu').onclick=settings;
 $('#q').oninput=e=>{F.q=e.target.value;F.lim=80;render()};
 /* 一鍵回主頁：關掉所有視窗、清掉搜尋與篩選、回到最上面 */
-function goHome(){document.querySelectorAll('.modal').forEach(m=>m.remove());importReport._draw=null;$('#aside').classList.remove('open');
+function goHome(){cvClose();document.querySelectorAll('.modal').forEach(m=>m.remove());importReport._draw=null;$('#aside').classList.remove('open');
  F.q='';$('#q').value='';F.tag=null;F.st='all';F.dept='all';F.grp=F.leaf=null;F.lim=80;F.arch=false;LS.set('gwm.dept','all');if(selMode){selMode=false;SEL.clear()}
  document.body.style.overflow='';render();window.scrollTo({top:0,behavior:'smooth'})}
 $('#bHome').onclick=goHome;$('#fabHome').onclick=goHome;
@@ -1576,7 +1674,8 @@ $('#sort').onchange=e=>{F.sort=e.target.value;render()};
 $('#bFilt').onclick=()=>$('#aside').classList.add('open');
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({home:goHome,add:()=>canDir?$('#fDir').click():$('#fIn').click(),card:newCard,filt:()=>$('#aside').classList.add('open'),menu:settings})[b.dataset.act]());
 $('#bCloseA').onclick=()=>$('#aside').classList.remove('open');
-document.addEventListener('click',e=>{const dl=e.target.closest('[data-idxdel]');if(dl){confirmBox('移除公文索引？已匯入的 PDF 和分類都不受影響。',()=>{IXD=null;localStorage.removeItem('gwm.idx');document.querySelectorAll('.modal').forEach(m=>m.remove());render();toast('已移除索引')});return}
+document.addEventListener('click',e=>{const cv=e.target.closest('[data-cardsv]');if(cv){e.preventDefault();cvOpen();return}
+ const dl=e.target.closest('[data-idxdel]');if(dl){confirmBox('移除公文索引？已匯入的 PDF 和分類都不受影響。',()=>{IXD=null;localStorage.removeItem('gwm.idx');document.querySelectorAll('.modal').forEach(m=>m.remove());render();toast('已移除索引')});return}
  const ix=e.target.closest('[data-idximp],[data-catmap],[data-copy],[data-ixsh]');if(ix){e.preventDefault();
   if(ix.dataset.catmap){exportCatMap();return}
   if(ix.dataset.idximp){$('#fIdx').click();return}
