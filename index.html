@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
-<meta name="version" content="v4.2">
+<meta name="version" content="v4.2.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公文管理器</title>
 <meta name="claude:search" content="個人公文知識庫：把銀行內部公文 PDF 拖進來，自動抓主旨、文號、日期並建議分類，可依部門、大類、小類、狀態篩選與全文搜尋。公文之間、公文與規定卡之間可建立雙向連結（相關、取代、依據）。PDF 只存在本機瀏覽器，分類樹可自行擴充。類似個人版的文件管理系統或 Zettelkasten 筆記。">
@@ -278,6 +278,10 @@ body.cvon{overflow:hidden}body.cvon .mbar,body.cvon .fab{display:none!important}
 .edtop{margin:4px 0 12px}.edtop>summary{font-weight:700}
 .edact{display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.edact .sp{flex:1}.edact .pri{min-width:110px}.edact .pri.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 30%,transparent)}
 @media(max-width:600px){.drb{padding:0 11px;font-size:14px}.svs{order:5;flex-basis:100%}}
+.mgrp{margin:14px 0 0;padding:12px 14px 6px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.mgrp.safe{border-left:5px solid #86ab95}.mgrp.warn{border-left:5px solid #c0957f}
+.mgh{display:flex;align-items:center;gap:8px}.mgh b{font-size:15px}.mgp{margin:6px 0 2px;line-height:1.6}
+.mbadge{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--teal) 22%,transparent)}.mbadge.ok{background:color-mix(in srgb,#86ab95 30%,transparent);color:#86ab95}.mbadge.warn{background:color-mix(in srgb,#c0957f 30%,transparent);color:#c0957f}
+.mgrp .mrow:last-child{border-bottom:0}
 .kpis{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px;margin:0 0 18px}
 .kpi{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);min-height:104px;position:relative;overflow:hidden}
 .kpi .kl{font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:4px}.kpi .kl i{font-style:normal;margin-left:auto;font-size:18px;line-height:1;opacity:.6}
@@ -416,6 +420,7 @@ const DEFAULT_TAX={id:'_tax',kind:'tax',depts:[{id:'dp_loan',code:'1.0',name:'�
 ]}]};
 /* ---------- 版本紀錄（每次更新在最上面加一行） ---------- */
 const CHANGELOG=[
+ ['v4.2.1','2026-12-22','設定「釋放空間」重新整理：分成「安全清理（不影響公文庫）」「要你決定（只列出、不自動刪）」「設定」三區，說明改白話，可一鍵安全清理'],
  ['v4.2','2026-12-22','公文／規定卡頁面：上方固定「✎ 編輯資料、儲存、關閉」；編輯區移到最上面；改完按「儲存」才寫入，有未儲存修改會提示，關閉前會詢問；Ctrl／⌘＋S 也能儲存'],
  ['v4.1','2026-12-22','規定卡頁籤：卡片牆（依分類上色、可篩選該複習／待更新／沒依據／沒內容、搜尋與排序）、點卡片閱讀全文與依據公文、間隔複習模式（記得了→3、7、14、30…天後再出現）'],
  ['v4.0.1','2026-12-15','公文索引改為純勾稽用：不再影響網頁分類與公文內容；新增「匯出分類對照」，產生依網頁分類整理的 Excel＋待歸檔清單'],
@@ -1471,8 +1476,8 @@ function settings(){
   if(b&&b.dataset.split){box.remove();splitDialog(b.dataset.split);return}
   if(b&&b.dataset.sj){box.querySelector('#'+b.dataset.sj).scrollIntoView({block:'start',behavior:'smooth'});return}
   if(b&&b.dataset.mt){const a=b.dataset.mt;
-   if(a==='prev'||a==='orph'){const ks=box._mt[a];b.disabled=true;b.textContent='清理中…';for(const k of ks){await idb.del('pdf',k).catch(()=>{});await idb.del('txt',k).catch(()=>{});HASPDF.delete(k);TXT.delete(k)}
-    if(a==='prev')items.filter(x=>x.prevFile).forEach(x=>{const o=clean(x);delete o.prevFile;save(o,1)});toast(`已清理 ${ks.length} 個檔案`);render();fillMaint(box)}
+   if(a==='prev'||a==='orph'||a==='safe'){const ks=a==='safe'?[...box._mt.prev,...box._mt.orph]:box._mt[a];b.disabled=true;b.textContent='清理中…';for(const k of ks){await idb.del('pdf',k).catch(()=>{});await idb.del('txt',k).catch(()=>{});HASPDF.delete(k);TXT.delete(k)}
+    if(a==='prev'||a==='safe')items.filter(x=>x.prevFile).forEach(x=>{const o=clean(x);delete o.prevFile;save(o,1)});toast(`已清理 ${ks.length} 個檔案`);render();fillMaint(box)}
    else if(a==='noprev'){LS.set('gwm.noPrev',!LS.get('gwm.noPrev',false));fillMaint(box)}
    else if(a==='idle'){box.remove();idleDialog()}
    else if(a==='old'){F.st='已被取代';F.grp=F.leaf=null;F.dept='all';box.remove();render()}
@@ -1578,14 +1583,22 @@ async function fillMaint(box){const el=box.querySelector('#mt');if(!el)return;
   ${row(bk!==null&&bk<=7,'完整備份',bk===null?'還沒做過完整備份':`上次 ${bk} 天前（建議每週一次）`,'<button type="button" data-mt="bk">立即備份</button>')}
   ${row(pend===0,'同步',pend?`有 ${pend} 筆變更還沒產生同步包`:'沒有待同步的變更',pend?'<button type="button" data-mt="sync">產生同步包</button>':'')}
   ${row(ic!==null&&ic<=31,'清理 iCloud 舊檔',(ic===null?'還沒記錄過':`上次 ${ic} 天前`)+'：刪除用過的同步包、只留最新一兩份完整備份、清「下載項目」','<button type="button" data-mt="icloud">我清好了</button>')}
-  <div class="lb" style="margin-top:12px">釋放空間</div>
-  <div class="mrow"><span class="mtx"><b>上一版檔案 ${prevKeys.length} 個</b><span class="note">換成畫重點版時保留的舊檔，可釋放 ${fmt(prev)}</span></span><button type="button" data-mt="prev" ${prevKeys.length?'':'disabled'}>清理</button></div>
-  ${orphKeys.length?`<div class="mrow"><span class="mtx"><b>孤立檔案 ${orphKeys.length} 個</b><span class="note">已刪除公文殘留的檔案，可釋放 ${fmt(orph)}</span></span><button type="button" data-mt="orph">清理</button></div>`:''}
-  <div class="mrow"><span class="mtx"><b>換新檔時保留上一版</b><span class="note">${LS.get('gwm.noPrev',false)?'目前：不保留，直接取代（較省空間）':'目前：保留一版，可切換回去'}</span></span><button type="button" data-mt="noprev" class="tog ${LS.get('gwm.noPrev',false)?'':'on'}" aria-pressed="${!LS.get('gwm.noPrev',false)}"><i></i></button></div>
-  ${(()=>{const n=idleDocs().length;return `<div class="mrow"><span class="mtx"><b>超過 ${IDLE_M()} 個月沒打開 ${n} 份</b><span class="note">這台裝置上很久沒看過的公文，可以檢視後刪除或保留</span></span><button type="button" data-mt="idle" ${n?'':'disabled'}>檢視</button></div>
-  <div class="mrow"><span class="mtx"><b>久未開啟提醒</b><span class="note">${IDLE_M()?IDLE_M()+' 個月沒打開就提醒':'已關閉'}</span></span><select data-idm style="width:auto">${[0,3,6,12,24].map(v=>`<option value="${v}" ${v===IDLE_M()?'selected':''}>${v?v+' 個月':'不提醒'}</option>`).join('')}</select></div>`})()}
-  <div class="mrow"><span class="mtx"><b>已被取代／已廢止 ${oldDocs.length} 份</b><span class="note">共 ${fmt(oldSize)}，確定不需要的可以刪除</span></span><button type="button" data-mt="old" ${oldDocs.length?'':'disabled'}>檢視</button></div>
-  ${big.length?`<div class="lb" style="margin-top:12px">最佔空間的公文</div>${big.map(x=>`<button type="button" class="bigrow" data-mt="open:${esc(x.it.id)}"><span>${esc(x.it.title.slice(0,32))}${(x.it.atts||[]).length?` <span class="note">＋附件 ${x.it.atts.length}</span>`:''}</span><b>${fmt(x.z)}</b></button>`).join('')}`:''}`;
+  <div class="mgrp safe"><div class="mgh"><span class="mbadge ok">安全</span><b>釋放空間・不影響公文庫</b></div>
+   <p class="note mgp">只刪多餘的檔案。你的公文、附件、分類、筆記、規定卡、連結都不會動。</p>
+   <div class="mrow"><span class="mtx"><b>舊版本檔案 ${prevKeys.length} 個${prevKeys.length?'・'+fmt(prev):''}</b><span class="note">同一份公文換成新檔（例如畫重點版）時，留著備用的舊檔。清掉後就不能「切換回上一版」，目前的檔案不受影響。</span></span><button type="button" data-mt="prev" ${prevKeys.length?'':'disabled'}>清理</button></div>
+   <div class="mrow"><span class="mtx"><b>殘留檔案 ${orphKeys.length} 個${orphKeys.length?'・'+fmt(orph):''}</b><span class="note">已經刪除的公文，留在裝置裡沒人用的檔案。完全不影響。</span></span><button type="button" data-mt="orph" ${orphKeys.length?'':'disabled'}>清理</button></div>
+   ${prevKeys.length&&orphKeys.length?`<button type="button" class="pri" data-mt="safe" style="width:100%;margin-top:6px">一鍵安全清理，釋放 ${fmt(prev+orph)}</button>`:''}
+  </div>
+  ${(()=>{const n=idleDocs().length;return `<div class="mgrp warn"><div class="mgh"><span class="mbadge warn">要你決定</span><b>可能不需要的公文</b></div>
+   <p class="note mgp">這裡只是列出來給你看，不會自動刪除。點「檢視」後逐份選擇保留或刪除；刪除的公文才會從公文庫消失。</p>
+   <div class="mrow"><span class="mtx"><b>很久沒打開 ${n} 份</b><span class="note">超過 ${IDLE_M()||'—'} 個月沒在這台裝置打開過${n?'':'（目前沒有）'}</span></span><button type="button" data-mt="idle" ${n?'':'disabled'}>檢視</button></div>
+   <div class="mrow"><span class="mtx"><b>已被取代／已廢止 ${oldDocs.length} 份${oldDocs.length?'・'+fmt(oldSize):''}</b><span class="note">已經有新版或不再適用的公文。想留作演變紀錄就保留，不需要再刪。</span></span><button type="button" data-mt="old" ${oldDocs.length?'':'disabled'}>檢視</button></div>
+  </div>
+  <div class="mgrp"><div class="mgh"><span class="mbadge">設定</span><b>以後怎麼處理</b></div>
+   <div class="mrow"><span class="mtx"><b>換新檔時保留舊版本</b><span class="note">${LS.get('gwm.noPrev',false)?'關閉：直接取代，比較省空間':'開啟：留一份舊檔，可切換回去'}</span></span><button type="button" data-mt="noprev" class="tog ${LS.get('gwm.noPrev',false)?'':'on'}" aria-pressed="${!LS.get('gwm.noPrev',false)}" aria-label="換新檔時保留舊版本"><i></i></button></div>
+   <div class="mrow"><span class="mtx"><b>久未打開提醒</b><span class="note">${IDLE_M()?IDLE_M()+' 個月沒打開，就列進上面的清單':'已關閉'}</span></span><select data-idm style="width:auto">${[0,3,6,12,24].map(v=>`<option value="${v}" ${v===IDLE_M()?'selected':''}>${v?v+' 個月':'不提醒'}</option>`).join('')}</select></div>
+  </div>`})()}
+  ${big.length?`<div class="lb" style="margin-top:14px">最佔空間的公文 <span class="note" style="font-weight:400">點開可看內容，不會刪除</span></div>${big.map(x=>`<button type="button" class="bigrow" data-mt="open:${esc(x.it.id)}"><span>${esc(x.it.title.slice(0,32))}${(x.it.atts||[]).length?` <span class="note">＋附件 ${x.it.atts.length}</span>`:''}</span><b>${fmt(x.z)}</b></button>`).join('')}`:''}`;
  }catch(e){el.innerHTML='<div class="note">無法計算儲存空間</div>'}}
 /* 主畫面提示：需要維護時，設定按鈕顯示紅點 */
 function needCare(){const bk=daysAgo(LS.get('gwm.lastBk'));return docs().some(x=>x.kind==='doc'&&!x.sample)&&(bk===null?daysAgo(LS.get('gwm.since'))>7:bk>7)}
